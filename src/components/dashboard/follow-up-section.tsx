@@ -134,32 +134,6 @@ export function FollowUpSection({
                   <span className="followup-row__phone" dir="ltr">
                     {member.phone ?? ""}
                   </span>
-                  <small>
-                    {[
-                      fill(f.lastLine, {
-                        date: formatDate(
-                          member.lastConfessionDate,
-                          dateFormat,
-                          locale,
-                          dict.dates.noRecord,
-                        ),
-                      }),
-                      fill(f.intervalLine, {
-                        days: formatPlural(member.effectiveIntervalDays, locale, dict.days),
-                      }),
-                      member.daysSinceLastConfession === null
-                        ? null
-                        : fill(f.sinceLine, {
-                            days: formatPlural(
-                              member.daysSinceLastConfession,
-                              locale,
-                              dict.days,
-                            ),
-                          }),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </small>
                 </div>
 
                 <span className="overdue-chip">

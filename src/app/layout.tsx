@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { AppPreloader } from "@/components/ui/app-preloader";
@@ -7,6 +8,27 @@ import { RECENT_CARD_GUARD_SCRIPT } from "@/lib/recent-card";
 import { dirFor } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import "./globals.css";
+
+/**
+ * The Arabic typeface, bundled with the app.
+ *
+ * `next/font` downloads the files at build time and serves them from this
+ * site, so no visitor's browser ever contacts Google, and the text does not
+ * depend on which fonts a particular phone or laptop happens to have. The
+ * previous stack named system faces only, so the Arabic looked different — and
+ * usually plainer — on every machine.
+ *
+ * IBM Plex Sans Arabic was chosen for even stroke weight and open letterforms
+ * at small sizes, which suits a dense roster, and its Latin glyphs match, so the
+ * digits and English names the interface keeps in Latin do not look borrowed.
+ * Changing the face later is this one declaration plus the name in `base.css`.
+ */
+const arabicFont = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-arabic-web",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -48,7 +70,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     // The guard script sets a data attribute on <html> before hydration, which
     // React would otherwise report as a mismatch.
-    <html lang={locale} dir={dirFor(locale)} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={dirFor(locale)}
+      className={arabicFont.variable}
+      suppressHydrationWarning
+    >
       <body>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PRELOADER_GUARD_SCRIPT }} />
         {/* The same arrangement for the recently-recorded card: read the key and
