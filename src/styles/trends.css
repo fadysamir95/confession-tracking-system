@@ -1,0 +1,197 @@
+/* Attendance trends */
+.trends-card {
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.trends-card__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+
+.trends-card__summary > div,
+.trends-card__lapsed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+
+.trends-card__summary span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.trends-card__summary strong {
+  font-size: 1.25rem;
+}
+
+.trends-card__lapsed {
+  border-color: #ecc5bf;
+  background: var(--danger-soft);
+  cursor: pointer;
+}
+
+.trends-card__lapsed strong {
+  color: var(--danger);
+}
+
+.trends-card__empty {
+  margin: 12px 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.trends-chart {
+  display: flex;
+  gap: 10px;
+  height: 200px;
+  padding-bottom: 22px;
+}
+
+.trends-chart__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.trends-chart__plot {
+  position: relative;
+  flex: 1;
+}
+
+.trends-chart__grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.trends-chart__grid i {
+  border-top: 1px solid var(--border);
+}
+
+.trends-chart__bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trends-chart__bars li {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.trends-chart__hit {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.trends-chart__bar {
+  display: block;
+  width: min(100%, 22px);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--primary);
+}
+
+li.is-active .trends-chart__bar {
+  background: var(--primary-hover);
+}
+
+.trends-chart__hit:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.trends-chart__label {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -20px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.trends-chart__tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 4px);
+  inset-inline-start: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: 0.65rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+[dir="rtl"] .trends-chart__tip {
+  transform: translateX(50%);
+}
+
+.trends-card__table {
+  margin-top: 10px;
+  font-size: 0.75rem;
+}
+
+.trends-card__table summary {
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.trends-card__table table {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.trends-card__table th,
+.trends-card__table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+
+@media (max-width: 640px) {
+  .trends-chart__bars { gap: 3px; }
+  .trends-chart__bars li:nth-child(even) .trends-chart__label { visibility: hidden; }
+}
+

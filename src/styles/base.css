@@ -1,0 +1,177 @@
+:root {
+  --background: #f4f7f6;
+  --surface: #ffffff;
+  --surface-subtle: #f8faf9;
+  --surface-strong: #edf2f0;
+  --text: #182421;
+  --text-soft: #52605c;
+  --text-muted: #73807c;
+  --border: #dce4e1;
+  --border-strong: #c8d3cf;
+  --primary: #176b5d;
+  --primary-hover: #11584d;
+  --primary-soft: #e8f4f0;
+  --danger: #b42318;
+  --danger-hover: #8f1c13;
+  --danger-soft: #fdf0ee;
+  --warning: #956400;
+  --warning-soft: #fff7df;
+  --neutral-soft: #eef1f0;
+  --shadow-sm: 0 1px 2px rgb(18 40 34 / 5%);
+  --shadow-md: 0 12px 30px rgb(18 40 34 / 10%);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --sidebar-width: 248px;
+  /* Warm gold reserved for the Coptic cross in the brand mark and preloader, so
+     the one piece of ornament in an otherwise flat, low-saturation UI has a
+     single source of truth. */
+  --brand-accent: #e8c87a;
+  --brand-accent-soft: #f3dfae;
+
+  /* Two type stacks, both made only of faces the operating system already has.
+     No web font is loaded anywhere in this project: this is a privacy product
+     that stores attendance dates and nothing else, and a request to a font CDN
+     would be the only thing about it that contacted a third party.
+
+     They are separate stacks rather than one long list, because a single list
+     resolves per character and that is the actual bug. In one list, Latin text
+     takes "Inter" and Arabic text falls through to the first face that happens
+     to carry Arabic glyphs — on Windows, "Segoe UI", a face designed for Latin
+     with an Arabic companion bolted on. The result is one screen carrying two
+     unrelated typefaces, and the Arabic looks borrowed next to the digits the
+     interface deliberately keeps Latin.
+
+     `--font-stack` is the one `body` reads, so switching language switches
+     typeface by overriding a single property. */
+  --font-latin:
+    "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-arabic:
+    "Segoe UI", "Noto Sans Arabic", "Geeza Pro", "Dubai", "SF Arabic", Tahoma,
+    Arial, sans-serif;
+  --font-stack: var(--font-latin);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  /* Stated rather than implied. The root size is the baseline every `rem` in
+     this stylesheet is measured against, and it is the one lever the Arabic
+     rules at the end of this file pull. Percentage keeps it relative to the
+     reader's own browser default, so a larger system font still wins. */
+  font-size: 100%;
+  background: var(--background);
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--background);
+  font-family: var(--font-stack);
+  /* `rem`, not `px`, so that the Arabic rules scale this too. */
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  border: 0;
+}
+
+button:not(:disabled),
+a,
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(23 107 93 / 25%);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #fff;
+  background: var(--primary);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  margin-bottom: 8px;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 720;
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.eyebrow {
+  margin-bottom: 7px;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+

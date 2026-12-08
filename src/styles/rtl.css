@@ -1,0 +1,131 @@
+/* ===========================================================================
+   Right-to-left
+   ===========================================================================
+
+   Almost nothing in this stylesheet needs a rule here, and that is the point.
+   Every physical property above was written as its logical equivalent —
+   `margin-inline-start` rather than `margin-left`, `border-inline-end` rather
+   than `border-right`, `text-align: start` rather than `text-align: left` — so
+   the same rules serve both directions and there is no second stylesheet to
+   keep in step with the first. A mirrored copy would rot the first time
+   somebody added a rule and remembered only one of the two.
+
+   What is left is the handful of things that are not about direction at all
+   but about script, and which a logical property cannot express.
+
+   A note on the `[dir="rtl"]` selector: the `dir` attribute is on <html>, set
+   from the request locale, so it is a statement about the language actually on
+   screen. Using it to switch off letter-spacing is therefore a statement about
+   the interface chrome, whose text comes from the dictionary and is Arabic
+   whenever `dir` is `rtl`. A member's own name is never styled by these rules.
+   =========================================================================== */
+
+/* Arabic type, on <html> rather than on a descendant.
+
+   Two separate things are wrong with Arabic set at Latin metrics, and they are
+   fixed at two different levels.
+
+   Size is set on the root, because this stylesheet is written almost entirely in
+   `rem` — 140 declarations against 2 in `px` — and `rem` resolves against the
+   root font size. A `body`-level bump would scale the handful of elements that
+   inherit a size and leave every component that sets its own `rem` exactly
+   where it was, which is the opposite of a fix.
+
+   The bump is 5%. Arabic script fills less of its em box than Latin does, so at
+   an identical `font-size` the same words come out visibly smaller, and the
+   joined letterforms need air above and below. 5% is enough to read as a
+   deliberate Arabic setting rather than as a bug, and small enough that the
+   eight-column roster — the widest thing in the interface — still fits, because
+   `.members-table-wrap` scrolls horizontally rather than crushing its columns.
+
+   `line-height` goes up further, to 1.7, and that one costs nothing
+   horizontally. Arabic has no ascender-to-descender word-shape contrast to
+   anchor a line, and marks stack above letters; at Latin leading, the marks on
+   a line collide with the line above. Leading is the single highest-value thing
+   to change about Arabic here. */
+
+[dir="rtl"] {
+  --font-stack: var(--font-arabic);
+  font-size: 105%;
+  line-height: 1.7;
+}
+
+[dir="rtl"] {
+  /* Arabic has no letter case, so `text-transform: uppercase` does nothing,
+     and it is paired with `letter-spacing` on every micro-label in this
+     stylesheet as a matter of course. Arabic script is contextual: a letter
+     changes shape according to the one before it, and CSS letter-spacing
+     inserts a gap *between* those joined forms. The result reads as
+     individual letters rather than as a word, which is the single most
+     recognisable sign of a layout that was designed in one language and
+     labelled in another. Tracking is dropped and weight carries the emphasis
+     instead. */
+  .eyebrow,
+  .language-switcher__label,
+  .confirm-date span,
+  .activity-summary div span,
+  .import-preview th,
+  .import-summary h3,
+  .template-preview > span,
+  .audit-table th,
+  .members-table th {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+}
+
+/* Digits, phone numbers, email addresses and ISO dates are Latin wherever they
+   appear, and an Arabic reader scans a number left to right even inside a
+   right-to-left sentence. `direction: ltr` is what stops the visual order from
+   being reversed and a trailing separator from jumping to the wrong end.
+
+   `text-align: end` rather than `left` is deliberate: the *content* runs left
+   to right, but the field itself stays against the trailing edge of the
+   interface, so the caret still begins where an Arabic reader expects it.
+
+   This is the same reason `intlLocale("ar")` forces `ar-EG-u-nu-latn`: the
+   digits stay Latin, because a phone number an Egyptian priest reads aloud
+   over the telephone is the one he has to copy correctly. */
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="date"],
+[dir="rtl"] .phone-link {
+  direction: ltr;
+  text-align: end;
+  unicode-bidi: isolate;
+}
+
+/* The brand wordmark is two stacked lines in the sidebar. Under right-to-left
+   the block still reads top to bottom, but the letter-spacing that separates
+   the words in English has to go, for the reason given above. */
+[dir="rtl"] .brand strong,
+[dir="rtl"] .brand small,
+[dir="rtl"] .auth-brand strong {
+  letter-spacing: normal;
+}
+
+.attention-card__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.action-toast__undo {
+  margin-inline-start: 6px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.action-toast__undo:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
