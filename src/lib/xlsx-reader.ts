@@ -442,7 +442,10 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<string[][]> {
       next += 1;
     }
 
-    grid.push(cells.map((cell) => cell ?? ""));
+    // `Array.from`, not `.map`: a row with an empty cell between two filled ones
+    // is a sparse array, and `.map` skips the holes, leaving `undefined` where
+    // the grid promises a string.
+    grid.push(Array.from(cells, (cell) => cell ?? ""));
   }
 
   return grid;
