@@ -53,7 +53,11 @@ export function AppShell({
                   one parish can tell at a glance which one is open. In V1 a
                   user holds a single membership, so this is confirmation
                   rather than navigation. */}
-              <strong>{tenant.name}</strong>
+              <strong>
+                {user.title === "FR" || user.title === "HEGUMEN"
+                  ? `${dict.titles[user.title]} ${user.name}`
+                  : tenant.name}
+              </strong>
               <span>{roleLabel(membership.role, dict)}</span>
             </div>
             <form action={logoutAction}>

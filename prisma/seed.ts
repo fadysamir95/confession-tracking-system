@@ -49,8 +49,8 @@ async function main() {
   const password = requireEnvironmentValue("ADMIN_PASSWORD");
   const tenantName = process.env.TENANT_NAME?.trim() || `${name}'s parish`;
 
-  if (password.length < 12) {
-    throw new Error("ADMIN_PASSWORD must contain at least 12 characters.");
+  if (password.length < 8) {
+    throw new Error("ADMIN_PASSWORD must contain at least 8 characters.");
   }
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });

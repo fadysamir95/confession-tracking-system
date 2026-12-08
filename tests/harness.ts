@@ -52,7 +52,7 @@ export async function seedTenant(
   createdTenants.add(tenantId);
 
   return {
-    user: { id: userId, name: `${options.name} admin`, email: `${tenantId}@example.com`, locale: "ar" },
+    user: { id: userId, name: `${options.name} admin`, email: `${tenantId}@example.com`, locale: "ar", title: null },
     membership: { id: id(), role: options.role ?? USER_ROLES.TENANT_ADMIN },
     tenant: { id: tenantId, name: options.name, slug: `${tenantId}-slug` },
     sessionId: id(),
@@ -91,7 +91,7 @@ export async function addMemberToTenant(
   });
 
   return {
-    user: { id: userId, name: options.name, email: `${userId}@example.com`, locale: "ar" },
+    user: { id: userId, name: options.name, email: `${userId}@example.com`, locale: "ar", title: null },
     membership: { id: id(), role: options.role ?? USER_ROLES.PRIEST },
     tenant: tenant.tenant,
     sessionId: id(),

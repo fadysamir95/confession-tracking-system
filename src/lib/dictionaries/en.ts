@@ -52,6 +52,11 @@ const en = {
     brandLineTwo: "Attendance",
   },
 
+  titles: {
+    FR: "Fr.",
+    HEGUMEN: "Hegumen",
+  },
+
   roles: {
     PRIEST: "Priest",
     TENANT_ADMIN: "Priest",
@@ -157,13 +162,13 @@ const en = {
       introNew: "Your code will create your own private account.",
       introNone: "Enter the invitation code you were given to begin.",
       code: "Invitation code",
-      codeHint: "The code you were given decides which workspace you join.",
+      titleLabel: "Title",
       name: "Full name",
       birthDate: "Date of birth",
       email: "Email address",
       password: "Password",
       passwordHint:
-        "At least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.",
+        "At least 8 characters, with letters and numbers.",
       submit: "Create account",
       pending: "Creating your account…",
       haveAccount: "Already have an account?",
@@ -192,7 +197,7 @@ const en = {
         "Setting a new password signs out every other device, including any session that may have been compromised.",
       password: "New password",
       passwordHint:
-        "At least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.",
+        "At least 8 characters, with letters and numbers.",
       submit: "Set new password",
       pending: "Updating…",
       privacy: "Your existing password is never displayed or transmitted again.",
@@ -830,7 +835,7 @@ const en = {
     currentPassword: "Current password",
     newPassword: "New password",
     passwordHint:
-      "Use at least 12 characters with upper/lowercase letters, a number, and a symbol.",
+      "Use at least 8 characters, with letters and numbers.",
     change: "Change password",
     changing: "Changing…",
     sessionsTitle: "Active sessions",
@@ -985,10 +990,11 @@ const en = {
 
   validation: {
     phoneInvalid: "Phone number is invalid",
-    passwordMin: "Use at least 12 characters",
+    passwordMin: "Use at least 8 characters",
     passwordLower: "Add a lowercase letter",
     passwordUpper: "Add an uppercase letter",
     passwordNumber: "Add a number",
+    passwordLetter: "Add a letter",
     passwordSymbol: "Add a symbol",
     inviteRequired: "An invitation code is required",
     nameRequired: "Full name is required",

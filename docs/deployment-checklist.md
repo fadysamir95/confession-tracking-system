@@ -41,7 +41,7 @@ Keep these in the platform's secret store, not in a file inside the project.
 
 ## 4. First account
 
-- [ ] Set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters, unique), then run `npm run db:seed` once.
+- [ ] Set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters, unique), then run `npm run db:seed` once.
 - [ ] Remove the `ADMIN_*` variables from the environment afterwards.
 - [ ] Sign in, change the password and enable two-step verification.
 

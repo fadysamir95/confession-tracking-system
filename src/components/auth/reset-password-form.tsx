@@ -41,7 +41,7 @@ export function ResetPasswordForm({
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={12}
+          minLength={8}
           dir="ltr"
           required
           autoFocus

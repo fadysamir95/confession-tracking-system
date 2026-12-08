@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { registerAction } from "@/app/actions/account-actions";
+import { PRIEST_TITLES } from "@/lib/constants";
+import type { ActionState } from "@/lib/action-state";
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -15,7 +17,22 @@ import { SubmitButton } from "@/components/ui/submit-button";
  * towards another priest's data.
  */
 export function RegisterForm({ dict }: { dict: Dictionary }) {
-  const [state, formAction] = useActionState(registerAction, INITIAL_ACTION_STATE);
+  // React empties an uncontrolled form once its action finishes, so a rejected
+  // submission would wipe everything the priest typed. The values are kept here
+  // and fed back as defaults; the password is deliberately left out, so it is
+  // never held in component state and has to be typed again.
+  const [kept, setKept] = useState<Record<string, string>>({});
+  const [state, formAction] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const next: Record<string, string> = {};
+      for (const [key, value] of formData.entries()) {
+        if (key !== "password" && typeof value === "string") next[key] = value;
+      }
+      setKept(next);
+      return registerAction(previous, formData);
+    },
+    INITIAL_ACTION_STATE,
+  );
   const t = dict.auth.register;
 
   return (
@@ -35,15 +52,33 @@ export function RegisterForm({ dict }: { dict: Dictionary }) {
           autoComplete="off"
           spellCheck={false}
           maxLength={64}
+          defaultValue={kept.inviteCode}
           required
           autoFocus
         />
-        <p className="field-hint">{t.codeHint}</p>
+      </div>
+
+      <div className="field-group">
+        <label htmlFor="title">{t.titleLabel}</label>
+        <select id="title" name="title" defaultValue={kept.title ?? "FR"} required>
+          {PRIEST_TITLES.map((option) => (
+            <option key={option} value={option}>
+              {dict.titles[option]}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="field-group">
         <label htmlFor="name">{t.name}</label>
-        <input id="name" name="name" type="text" autoComplete="name" required />
+        <input
+          id="name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          defaultValue={kept.name}
+          required
+        />
       </div>
 
       <div className="field-group">
@@ -54,6 +89,7 @@ export function RegisterForm({ dict }: { dict: Dictionary }) {
           type="date"
           autoComplete="bday"
           min="1900-01-01"
+          defaultValue={kept.birthDate}
           dir="ltr"
           required
         />
@@ -67,6 +103,7 @@ export function RegisterForm({ dict }: { dict: Dictionary }) {
           type="email"
           autoComplete="username"
           inputMode="email"
+          defaultValue={kept.email}
           dir="ltr"
           required
         />
@@ -79,7 +116,7 @@ export function RegisterForm({ dict }: { dict: Dictionary }) {
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={12}
+          minLength={8}
           dir="ltr"
           required
         />

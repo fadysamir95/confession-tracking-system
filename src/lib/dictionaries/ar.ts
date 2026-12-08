@@ -64,6 +64,11 @@ const ar: Dictionary = {
     brandLineTwo: "الاعتراف",
   },
 
+  titles: {
+    FR: "القس",
+    HEGUMEN: "القمص",
+  },
+
   roles: {
     PRIEST: "كاهن",
     TENANT_ADMIN: "كاهن",
@@ -186,13 +191,13 @@ const ar: Dictionary = {
       introNew: "الكود الخاص بك سيُنشئ لك حسابًا خاصًا بك.",
       introNone: "أدخل كود الدعوة الذي وصلك للبدء.",
       code: "كود الدعوة",
-      codeHint: "الكود الذي وصلك يحدد مساحة العمل التي ستنضم إليها.",
+      titleLabel: "اللقب",
       name: "الاسم بالكامل",
       birthDate: "تاريخ الميلاد",
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
       passwordHint:
-        "‏12 حرفًا على الأقل، مع حرف كبير وحرف صغير ورقم ورمز.",
+        "‏8 أحرف وأرقام على الأقل.",
       submit: "إنشاء الحساب",
       pending: "جارٍ إنشاء حسابك…",
       haveAccount: "لديك حساب بالفعل؟",
@@ -221,7 +226,7 @@ const ar: Dictionary = {
         "تعيين كلمة مرور جديدة يُنهي كل الأجهزة الأخرى، بما فيها أي جلسة قد تكون مُخترقة.",
       password: "كلمة المرور الجديدة",
       passwordHint:
-        "‏12 حرفًا على الأقل، مع حرف كبير وحرف صغير ورقم ورمز.",
+        "‏8 أحرف وأرقام على الأقل.",
       submit: "تعيين كلمة المرور",
       pending: "جارٍ التحديث…",
       privacy: "لا تُعرض كلمة المرور الحالية ولا تُرسل مرة أخرى أبدًا.",
@@ -829,7 +834,7 @@ const ar: Dictionary = {
     currentPassword: "كلمة المرور الحالية",
     newPassword: "كلمة المرور الجديدة",
     passwordHint:
-      "‏12 حرفًا على الأقل، مع حروف كبيرة وصغيرة ورقم ورمز.",
+      "‏8 أحرف وأرقام على الأقل.",
     change: "تغيير كلمة المرور",
     changing: "جارٍ التغيير…",
     sessionsTitle: "الجلسات النشطة",
@@ -972,10 +977,11 @@ const ar: Dictionary = {
 
   validation: {
     phoneInvalid: "رقم الهاتف غير صالح",
-    passwordMin: "استخدم 12 حرفًا على الأقل",
+    passwordMin: "استخدم 8 أحرف على الأقل",
     passwordLower: "أضف حرفًا صغيرًا",
     passwordUpper: "أضف حرفًا كبيرًا",
     passwordNumber: "أضف رقمًا",
+    passwordLetter: "أضف حرفًا",
     passwordSymbol: "أضف رمزًا",
     inviteRequired: "كود الدعوة مطلوب",
     nameRequired: "الاسم بالكامل مطلوب",

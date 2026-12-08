@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EXTENSION_PRESETS, TEMPLATE_PLACEHOLDERS } from "@/lib/constants";
+import { EXTENSION_PRESETS, PRIEST_TITLES, TEMPLATE_PLACEHOLDERS } from "@/lib/constants";
 import { foldDigits } from "@/lib/text-fold";
 import { isValidIsoDate, isValidTimeZone } from "@/lib/dates";
 import {
@@ -52,18 +52,16 @@ export const forgotPasswordSchema = z.object({
 });
 
 /**
- * Password strength rules for any newly chosen password, whether it arrives
+ * Password rule (at least 8 characters, with a letter and a number) for any newly chosen password, whether it arrives
  * through sign-up, a reset or an in-app change. Centralised so the three paths
  * cannot drift apart.
  */
 export const newPasswordSchema = z
   .string()
-  .min(12, codeMessage("passwordMin"))
+  .min(8, codeMessage("passwordMin"))
   .max(200)
-  .regex(/[a-z]/, codeMessage("passwordLower"))
-  .regex(/[A-Z]/, codeMessage("passwordUpper"))
-  .regex(/\d/, codeMessage("passwordNumber"))
-  .regex(/[^A-Za-z0-9]/, codeMessage("passwordSymbol"));
+  .regex(/\p{L}/u, codeMessage("passwordLetter"))
+  .regex(/\d/, codeMessage("passwordNumber"));
 
 /**
  * Sign-up. The invitation code is the only thing that decides which tenant the
@@ -81,6 +79,7 @@ export const registrationSchema = z.object({
   name: z.string().trim().min(2, codeMessage("nameRequired")).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: newPasswordSchema,
+  title: z.enum(PRIEST_TITLES),
   birthDate: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z

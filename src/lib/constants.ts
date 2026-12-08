@@ -10,6 +10,9 @@ export const APP_NAME = "Confession Attendance";
  * The set is intentionally small. Two roles cover the described product, and
  * adding a third before it is needed would be speculative.
  */
+export const PRIEST_TITLES = ["FR", "HEGUMEN"] as const;
+export type PriestTitle = (typeof PRIEST_TITLES)[number];
+
 export const USER_ROLES = {
   /** Full control of their own tenant's members, records and settings. */
   PRIEST: "PRIEST",

@@ -35,6 +35,7 @@ export interface SessionUser {
   name: string;
   email: string;
   locale: string;
+  title: string | null;
 }
 
 /**
@@ -239,7 +240,7 @@ export async function authenticateCredentials(
 
   return {
     twoFactorRequired: Boolean(user.totpSecretEnc && user.totpEnabledAt),
-    user: { id: user.id, name: user.name, email: user.email, locale: user.locale },
+    user: { id: user.id, name: user.name, email: user.email, locale: user.locale, title: user.title },
     tenant: {
       id: resolved.tenant.id,
       name: resolved.tenant.name,
@@ -342,6 +343,7 @@ export async function getTenantContext(): Promise<TenantContext | null> {
       name: session.user.name,
       email: session.user.email,
       locale: session.user.locale,
+      title: session.user.title,
     },
     membership: { id: resolved.membership.id, role: resolved.membership.role },
     tenant: {

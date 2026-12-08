@@ -38,6 +38,8 @@ export interface RegistrationInput {
   tenantName?: string;
   /** Date of birth as `YYYY-MM-DD`, already validated by the caller. */
   birthDate?: string;
+  /** `FR` or `HEGUMEN`, validated by the caller. */
+  title?: string;
   /**
    * The language the reminder template starts in. Carried rather than read from
    * a global default because the person filling this form is the person who
@@ -88,6 +90,7 @@ export async function registerWithInvite(
         name: input.name,
         email,
         passwordHash,
+        title: input.title ?? null,
         birthDate: input.birthDate ? new Date(`${input.birthDate}T00:00:00.000Z`) : null,
       },
       select: { id: true },

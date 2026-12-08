@@ -31,6 +31,8 @@ model User {
   isActive     Boolean  @default(true)
   /// Collected at registration; null for accounts that predate the field.
   birthDate    DateTime? @db.Date
+  /// Honorific chosen at registration: FR or HEGUMEN. Null for older accounts.
+  title        String?
 
   /// Optional second factor. The secret is stored encrypted (AES-256-GCM, key in
   /// the environment), never in the clear, so a leaked database backup alone is

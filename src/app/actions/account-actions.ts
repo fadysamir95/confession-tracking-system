@@ -58,6 +58,7 @@ export async function registerAction(
       email: parsed.data.email,
       password: parsed.data.password,
       birthDate: parsed.data.birthDate,
+      title: parsed.data.title,
       // Captured at sign-up rather than inferred later, so the account opens in
       // the language it was created in and the new tenant's reminder copy
       // starts in a language its first priest can actually read.

@@ -53,7 +53,7 @@ function ChangePasswordForm({ dict }: { dict: Dictionary }) {
             name="newPassword"
             type="password"
             autoComplete="new-password"
-            minLength={12}
+            minLength={8}
             required
           />
           <p className="field-hint">{dict.security.passwordHint}</p>
