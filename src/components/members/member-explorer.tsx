@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import { recordManyConfessionsAction } from "@/app/actions/member-actions";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import {
   filterMembers,
@@ -98,13 +90,9 @@ export function MemberExplorer({
     useState<RecordTarget | null>(null);
   const [drawerMemberId, setDrawerMemberId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
-  // Ticked rows, and the two-step "record attendance" confirmation.
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [confirming, setConfirming] = useState(false);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [recording, startRecording] = useTransition();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const m = dict.members;
 
@@ -189,11 +177,6 @@ export function MemberExplorer({
     NO_PHONE: counts.noPhone,
   };
 
-  // Only people still on screen count: a row ticked and then filtered away must
-  // not be acted on out of sight.
-  const selectedMembers = visibleMembers.filter((member) =>
-    selected.has(member.id),
-  );
   // The person being edited, in the shape the form takes. A custom interval is
   // the member's own number; a default one is left blank so it keeps following
   // the parish setting.
@@ -209,47 +192,6 @@ export function MemberExplorer({
         administrativeNote: editingMember.administrativeNote ?? null,
       }
     : undefined;
-  const pageSelectedCount = pageMembers.filter((member) =>
-    selected.has(member.id),
-  ).length;
-
-  function toggleMember(id: string) {
-    setConfirming(false);
-    setSelected((was) => {
-      const next = new Set(was);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }
-
-  function togglePage() {
-    setConfirming(false);
-    setSelected((was) => {
-      const next = new Set(was);
-      const everyone = pageMembers.every((member) => next.has(member.id));
-      for (const member of pageMembers) {
-        if (everyone) next.delete(member.id);
-        else next.add(member.id);
-      }
-      return next;
-    });
-  }
-
-  function clearSelection() {
-    setSelected(new Set());
-    setConfirming(false);
-  }
-
-  function recordSelected() {
-    const memberIds = selectedMembers.map((member) => member.id);
-    startRecording(async () => {
-      const result = await recordManyConfessionsAction({ memberIds });
-      setToast(result.message);
-      if (result.ok) clearSelection();
-      setConfirming(false);
-    });
-  }
-
   const pageLabel = fill(m.pageOf, {
     current: formatNumber(currentPage, locale),
     total: formatNumber(pageCount, locale),
@@ -392,82 +334,10 @@ export function MemberExplorer({
 
         {pageMembers.length ? (
           <>
-            {selectedMembers.length ? (
-              <div
-                className="members-bulk"
-                role="region"
-                aria-label={fill(m.bulk.selected, {
-                  count: selectedMembers.length,
-                })}
-              >
-                <strong>
-                  {fill(m.bulk.selected, {
-                    count: formatNumber(selectedMembers.length, locale),
-                  })}
-                </strong>
-                {confirming ? (
-                  <>
-                    <span className="members-bulk__confirm">
-                      {fill(m.bulk.confirm, {
-                        count: formatNumber(selectedMembers.length, locale),
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      className="button button--small button--primary"
-                      onClick={recordSelected}
-                      disabled={recording}
-                    >
-                      {recording ? m.bulk.recording : m.bulk.confirmYes}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--small button--secondary"
-                      onClick={() => setConfirming(false)}
-                      disabled={recording}
-                    >
-                      {dict.common.cancel}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="button button--small button--primary"
-                      onClick={() => setConfirming(true)}
-                    >
-                      <CheckIcon /> {m.bulk.record}
-                    </button>
-                    <button
-                      type="button"
-                      className="text-link text-link--button"
-                      onClick={clearSelection}
-                    >
-                      {m.bulk.clear}
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : null}
             <div className="members-table-wrap">
               <table className="members-table">
                 <thead>
                   <tr>
-                    <th className="select-cell">
-                      <input
-                        type="checkbox"
-                        aria-label={m.bulk.selectAll}
-                        checked={pageSelectedCount === pageMembers.length}
-                        ref={(node) => {
-                          if (node) {
-                            node.indeterminate =
-                              pageSelectedCount > 0 &&
-                              pageSelectedCount < pageMembers.length;
-                          }
-                        }}
-                        onChange={togglePage}
-                      />
-                    </th>
                     <MemberCoreHead dict={dict} />
                     <th>
                       <span className="visually-hidden">
@@ -488,23 +358,13 @@ export function MemberExplorer({
                       onClick={(event) => {
                         if (
                           (event.target as HTMLElement).closest(
-                            "a, button, input, label, .select-cell",
+                            "a, button, input, label",
                           )
                         )
                           return;
                         setDrawerMemberId(member.id);
                       }}
                     >
-                      <td className="select-cell">
-                        <input
-                          type="checkbox"
-                          aria-label={fill(m.bulk.selectRow, {
-                            name: member.name,
-                          })}
-                          checked={selected.has(member.id)}
-                          onChange={() => toggleMember(member.id)}
-                        />
-                      </td>
                       <MemberCoreCells
                         member={member}
                         onOpen={() => setDrawerMemberId(member.id)}

@@ -1117,38 +1117,6 @@ kbd {
   }
 }
 
-/* Row selection and the bar that acts on it. */
-.select-cell {
-  width: 38px;
-  padding-inline-end: 0 !important;
-}
-
-.select-cell input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--primary);
-  cursor: pointer;
-}
-
-.members-bulk {
-  position: sticky;
-  z-index: 3;
-  inset-block-start: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid #cfe3dc;
-  background: var(--primary-soft);
-  font-size: 0.78rem;
-}
-
-.members-bulk__confirm {
-  color: var(--text);
-  font-weight: 650;
-}
-
 .member-note {
   display: block;
   max-width: 230px;

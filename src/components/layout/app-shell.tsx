@@ -43,11 +43,7 @@ export function AppShell({
               settings page. Settings is one of several places a priest might
               never visit, and a language they cannot change from the screen in
               front of them is a language they are stuck reading. */}
-          <LanguageSwitcher
-            locale={locale}
-            dict={dict}
-            note={dict.settings.language.note}
-          />
+          <LanguageSwitcher locale={locale} dict={dict} />
           <div className="sidebar__user">
             <span className="avatar" aria-hidden="true">
               {user.name.slice(0, 1).toUpperCase()}

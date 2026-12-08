@@ -16,7 +16,6 @@ import {
   memberUpdateSchema,
   deleteRecordSchema,
   recordConfessionSchema,
-  recordManySchema,
   undoConfessionSchema,
 } from "@/lib/validation";
 import { requireCapability } from "@/server/auth";
@@ -200,37 +199,6 @@ export async function recordConfessionAction(input: {
   } catch (error) {
     return failureState(error, "recordConfession");
   }
-}
-
-/**
- * Record today's confession for each ticked member, one at a time through the
- * same service the single-member dialog uses — so every rule (no duplicate day,
- * no earlier-than-last, archived members refused) applies to each person, and a
- * refusal for one never blocks the rest. The tally says how many went through.
- */
-export async function recordManyConfessionsAction(input: {
-  memberIds: string[];
-}): Promise<ActionState> {
-  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
-  const parsed = recordManySchema.safeParse(input);
-  if (!parsed.success) {
-    return validationFailure(firstValidationFailure(parsed.error));
-  }
-
-  const today = await tenantToday(context.tenant.id);
-  let done = 0;
-  for (const memberId of new Set(parsed.data.memberIds)) {
-    try {
-      await recordConfession(context, memberId, today, today);
-      done += 1;
-    } catch {
-      // Skipped: already recorded today, archived since, or similar.
-    }
-  }
-  refreshMemberViews();
-  const total = new Set(parsed.data.memberIds).size;
-  const state = await confirmationState("recordedMany", { done, total });
-  return { ...state, ok: done > 0 };
 }
 
 /** Remove one entry from a person's history (a mistaken attendance). */

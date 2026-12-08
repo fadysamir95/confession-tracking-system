@@ -25,7 +25,7 @@ export function LanguageSwitcher({
    * site keeps the switcher from having to read the session, which it has no
    * reason to.
    */
-  note: string;
+  note?: string;
 }) {
   const labels: Record<Locale, string> = {
     en: dict.settings.language.en,
@@ -57,7 +57,7 @@ export function LanguageSwitcher({
           </button>
         ))}
       </div>
-      <p className="language-switcher__note">{note}</p>
+      {note ? <p className="language-switcher__note">{note}</p> : null}
     </form>
   );
 }

@@ -126,18 +126,13 @@ export const deleteRecordSchema = z.object({
   recordId: z.string().cuid(),
 });
 
-/** Everyone ticked in the roster, to be recorded for today in one go. */
-export const recordManySchema = z.object({
-  memberIds: z.array(z.string().cuid()).min(1).max(200),
-});
-
 export const memberIdSchema = z.string().cuid();
 
 export const extendUntilSchema = z.object({
   memberId: z.string().cuid(),
   date: z
     .string()
-    .regex(/^d{4}-d{2}-d{2}$/)
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine(isValidIsoDate, codeMessage("invalidDate")),
 });
 

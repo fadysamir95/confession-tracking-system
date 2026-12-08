@@ -480,16 +480,6 @@ const en = {
     callLabel: "Call {name}",
     recordConfession: "Record attendance",
     moreActions: "More actions",
-    bulk: {
-      selected: "{count} selected",
-      selectAll: "Select all rows",
-      selectRow: "Select {name}",
-      record: "Record attendance today",
-      confirm: "Record attendance for {count} today?",
-      confirmYes: "Confirm",
-      clear: "Clear selection",
-      recording: "Recording...",
-    },
     moreActionsLabel: "More actions for {name}",
     viewDetails: "View details and history",
     editMember: "Edit member",
@@ -801,7 +791,6 @@ const en = {
       label: "Interface language",
       en: "English",
       ar: "العربية",
-      note: "Applies to your account on this and any other device.",
       // Signed out, nothing is stored on an account, so claiming otherwise here
       // would be a promise the page cannot keep. This variant says what is
       // actually true: the choice is remembered in this browser until sign-in.
@@ -902,7 +891,6 @@ const en = {
    */
   success: {
     recorded: "Confession recorded.",
-    recordedMany: "Recorded attendance for {done} of {total}.",
     confessionUndone: "Confession taken back.",
     confessionDeleted: "Record removed from the history.",
     archived: "Member archived.",

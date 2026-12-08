@@ -180,7 +180,7 @@ export function FollowUpActions({
       {on && member.phone ? (
         <a
           className="follow-up__call"
-          href={`tel:${foldDigits(member.phone).replace(/[^d+]/g, "")}`}
+          href={`tel:${foldDigits(member.phone).replace(/[^\d+]/g, "")}`}
           title={m.call}
           aria-label={fill(m.callLabel, { name: member.name })}
         >

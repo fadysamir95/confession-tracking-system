@@ -502,16 +502,6 @@ const ar: Dictionary = {
     callLabel: "الاتصال بـ {name}",
     recordConfession: "تسجيل حضور",
     moreActions: "المزيد",
-    bulk: {
-      selected: "تم تحديد {count}",
-      selectAll: "تحديد كل الصفوف",
-      selectRow: "تحديد {name}",
-      record: "تسجيل حضور اليوم",
-      confirm: "تسجيل حضور {count} بتاريخ اليوم؟",
-      confirmYes: "تأكيد",
-      clear: "إلغاء التحديد",
-      recording: "جارٍ التسجيل...",
-    },
     moreActionsLabel: "المزيد من الإجراءات لـ {name}",
     viewDetails: "عرض التفاصيل والسجل",
     editMember: "تعديل البيانات",
@@ -800,10 +790,9 @@ const ar: Dictionary = {
     },
 
     language: {
-      label: "لغة الواجهة",
+      label: "اللغة",
       en: "English",
       ar: "العربية",
-      note: "يُطبَّق على حسابك في هذا الجهاز وفي أي جهاز آخر.",
       signedOutNote: "يُحفظ في هذا المتصفح حتى تسجّل الدخول.",
     },
   },
@@ -891,7 +880,6 @@ const ar: Dictionary = {
 
   success: {
     recorded: "تم تسجيل الاعتراف.",
-    recordedMany: "تم تسجيل حضور {done} من {total}.",
     archived: "تمت أرشفة الشخص.",
     restored: "تمت استعادة الشخص.",
     extended: "تم تمديد المدة {days} يوم. سيستحق مرة أخرى عند انتهائها.",

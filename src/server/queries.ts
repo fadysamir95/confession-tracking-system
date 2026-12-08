@@ -13,6 +13,7 @@ import {
 } from "@/lib/attendance-stats";
 import { getTodayInTimeZone, startOfMonth, startOfWeek } from "@/lib/dates";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
+import { summarizeFollowUpHistory } from "@/lib/follow-up-history";
 import { toMemberListItem } from "@/lib/member-domain";
 import { sortMembers } from "@/lib/member-filters";
 import {
@@ -157,78 +158,62 @@ export async function getDashboardData(): Promise<DashboardData> {
     extendedIds,
     reminderCounts,
   } = await withTenant(tenantId, async (db) => {
-    const [members, period, recent, trend, extended, reminderLog] =
-      await Promise.all([
-        db.member.findMany({
-          where: { tenantId, archivedAt: null },
-          select: memberSelect,
-          orderBy: { name: "asc" },
-        }),
-        db.confessionRecord.findMany({
-          where: {
-            tenantId,
-            confessionDate: { gte: monthStart },
-            member: { archivedAt: null },
+    const [members, period, recent, trend, trail] = await Promise.all([
+      db.member.findMany({
+        where: { tenantId, archivedAt: null },
+        select: memberSelect,
+        orderBy: { name: "asc" },
+      }),
+      db.confessionRecord.findMany({
+        where: {
+          tenantId,
+          confessionDate: { gte: monthStart },
+          member: { archivedAt: null },
+        },
+        select: { confessionDate: true },
+      }),
+      db.confessionRecord.findMany({
+        where: { tenantId, member: { archivedAt: null } },
+        orderBy: [{ createdAt: "desc" }, { confessionDate: "desc" }],
+        take: 6,
+        select: {
+          memberId: true,
+          confessionDate: true,
+          member: { select: { name: true } },
+        },
+      }),
+      db.confessionRecord.findMany({
+        where: {
+          tenantId,
+          confessionDate: { gte: trendStart(today) },
+          member: { archivedAt: null },
+        },
+        select: { confessionDate: true },
+      }),
+      // The follow-up trail, oldest first: reminders opened, extensions given
+      // and taken back, and the confessions that start each new period. The
+      // audit log is the only place this survives, since the marker and the
+      // grace are both cleared when the person next comes.
+      db.auditLog.findMany({
+        where: {
+          tenantId,
+          action: {
+            in: [
+              AUDIT_ACTIONS.MEMBER_REMINDED,
+              AUDIT_ACTIONS.MEMBER_EXTENDED,
+              AUDIT_ACTIONS.MEMBER_EXTENSION_REMOVED,
+              AUDIT_ACTIONS.CONFESSION_RECORDED,
+            ],
           },
-          select: { confessionDate: true },
-        }),
-        db.confessionRecord.findMany({
-          where: { tenantId, member: { archivedAt: null } },
-          orderBy: [{ createdAt: "desc" }, { confessionDate: "desc" }],
-          take: 6,
-          select: {
-            memberId: true,
-            confessionDate: true,
-            member: { select: { name: true } },
-          },
-        }),
-        db.confessionRecord.findMany({
-          where: {
-            tenantId,
-            confessionDate: { gte: trendStart(today) },
-            member: { archivedAt: null },
-          },
-          select: { confessionDate: true },
-        }),
-        // Who has ever been extended: the audit log is the only place the
-        // history of a grace survives, since the grace itself is cleared when the
-        // person next comes.
-        db.auditLog.findMany({
-          where: { tenantId, action: AUDIT_ACTIONS.MEMBER_EXTENDED },
-          distinct: ["memberId"],
-          select: { memberId: true },
-        }),
-        // Reminders opened, and the confessions that start each new period, in
-        // order: a person's count is the reminders since their latest confession.
-        db.auditLog.findMany({
-          where: {
-            tenantId,
-            action: {
-              in: [
-                AUDIT_ACTIONS.MEMBER_REMINDED,
-                AUDIT_ACTIONS.CONFESSION_RECORDED,
-              ],
-            },
-          },
-          orderBy: { createdAt: "asc" },
-          select: { memberId: true, action: true },
-        }),
-      ]);
-    const reminderCounts = new Map<string, number>();
-    for (const row of reminderLog) {
-      if (!row.memberId) continue;
-      reminderCounts.set(
-        row.memberId,
-        row.action === AUDIT_ACTIONS.MEMBER_REMINDED
-          ? (reminderCounts.get(row.memberId) ?? 0) + 1
-          : 0,
-      );
-    }
+        },
+        orderBy: { createdAt: "asc" },
+        select: { memberId: true, action: true },
+      }),
+    ]);
+    const { reminderCounts, extendedIds } = summarizeFollowUpHistory(trail);
     return {
       reminderCounts,
-      extendedIds: new Set(
-        extended.flatMap((row) => (row.memberId ? [row.memberId] : [])),
-      ),
+      extendedIds,
       sourceMembers: members,
       periodRecords: period,
       recentRecords: recent,
