@@ -6,7 +6,7 @@ import { getMemberDetailsAction } from "@/app/actions/auth-actions";
 import { archiveMemberAction } from "@/app/actions/member-actions";
 import { formatDate } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
+import { fill, formatPlural, type Locale } from "@/lib/i18n";
 import type { MemberDetails } from "@/lib/member-view-types";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -226,15 +226,7 @@ export function MemberDrawer({
                     )}
                   </strong>
                 </div>
-                <div className="detail-item">
-                  <span>{d.daysSince}</span>
-                  <strong>
-                    {details.daysSinceLastConfession === null
-                      ? dict.common.none
-                      : formatNumber(details.daysSinceLastConfession, locale)}
-                  </strong>
-                </div>
-                <div className="detail-item">
+                <div className="detail-item detail-item--full">
                   <span>{d.daysRemaining}</span>
                   <strong>
                     {details.daysRemaining === null
