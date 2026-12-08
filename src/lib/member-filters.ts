@@ -59,6 +59,13 @@ export const MEMBER_SORTS = [
 export type MemberSort = (typeof MEMBER_SORTS)[number];
 
 /**
+ * The sorts the people table offers: the first three above. The rest stay
+ * implemented in `sortMembers` (and tested), so bringing one back is a change
+ * to this list alone.
+ */
+export const OFFERED_MEMBER_SORTS = MEMBER_SORTS.slice(0, 3);
+
+/**
  * Filter labels come from the dictionary rather than living here, so the same
  * phrase is written once. `filters.active` deliberately does not reuse
  * `status.ACTIVE`: they are both "Active" in English, but a filter chip naming a

@@ -124,7 +124,6 @@ export function FollowUpSection({
   const [drawerId, setDrawerId] = useState<string | null>(null);
   // Opened in this session, because the server marker arrives a moment later
   // and a quick double-click must not open the same person twice.
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
   const [duration, setDuration] = useState("");
   const [sort, setSort] = useState<FollowUpSort>("overdueDesc");
@@ -152,18 +151,10 @@ export function FollowUpSection({
     setVisible(PAGE_SIZE);
   }
 
-  const pending = shown.filter(
-    (m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id),
-  );
-
-  /** One person per click: browsers only allow a new tab from a direct gesture. */
-  function remindNext() {
-    const next = pending[0];
-    if (!next?.reminderUrl) return;
-    window.open(next.reminderUrl, "_blank", "noopener,noreferrer");
-    setOpened((was) => new Set(was).add(next.id));
-    void markReminderSentAction(next.id);
-  }
+  // Shown, as a plain count, so the priest knows how many are still unasked.
+  const notReminded = shown.filter(
+    (m) => m.reminderUrl && !m.reminderSentOn,
+  ).length;
 
   function recordTargetFor(member: DashboardMember): RecordTarget {
     return {
@@ -189,18 +180,12 @@ export function FollowUpSection({
           </h2>
         </div>
         <div className="followup__header-actions">
-          {pending.length > 0 ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={remindNext}
-              title={dict.dashboard.attention.bulkRemindTooltip}
-            >
-              <BellIcon />{" "}
-              {fill(dict.dashboard.attention.bulkRemind, {
-                count: pending.length,
+          {notReminded > 0 ? (
+            <span className="followup__pending">
+              {fill(f.notReminded, {
+                count: formatNumber(notReminded, locale),
               })}
-            </button>
+            </span>
           ) : null}
         </div>
       </div>
@@ -289,7 +274,21 @@ export function FollowUpSection({
             {shown.slice(0, visible).map((member) => {
               const reminded = member.reminderSentOn;
               return (
-                <li key={member.id} className="followup-row">
+                // The whole row opens the details, as in the people table; a click
+                // that lands on a link, button or menu item is theirs, not the row's.
+                <li
+                  key={member.id}
+                  className="followup-row is-clickable"
+                  onClick={(event) => {
+                    if (
+                      (event.target as HTMLElement).closest(
+                        "a, button, input, label",
+                      )
+                    )
+                      return;
+                    setDrawerId(member.id);
+                  }}
+                >
                   <div className="followup-row__person">
                     <span className="avatar" aria-hidden="true">
                       {getInitials(member.name)}

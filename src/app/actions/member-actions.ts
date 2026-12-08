@@ -14,6 +14,7 @@ import {
   memberIdSchema,
   memberUpdateSchema,
   recordConfessionSchema,
+  recordManySchema,
   undoConfessionSchema,
 } from "@/lib/validation";
 import { requireCapability } from "@/server/auth";
@@ -74,6 +75,33 @@ export async function createMemberAction(
   }
 
   redirect("/?created=1");
+}
+
+/**
+ * The full add-person form, submitted from the side panel.
+ *
+ * Identical to `createMemberAction` — same schema, same service, same duplicate
+ * check — except that it answers instead of redirecting: the panel is on the very
+ * page the redirect would land on, so it needs to be told it worked in order to
+ * close itself.
+ */
+export async function createMemberPanelAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = memberCreateSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    await createMember(context, parsed.data, await tenantToday(context.tenant.id));
+    refreshMemberViews();
+    return { ok: true, message: "" };
+  } catch (error) {
+    return failureState(error, "saveMember");
+  }
 }
 
 /**
@@ -148,6 +176,37 @@ export async function recordConfessionAction(input: {
   } catch (error) {
     return failureState(error, "recordConfession");
   }
+}
+
+/**
+ * Record today's confession for each ticked member, one at a time through the
+ * same service the single-member dialog uses — so every rule (no duplicate day,
+ * no earlier-than-last, archived members refused) applies to each person, and a
+ * refusal for one never blocks the rest. The tally says how many went through.
+ */
+export async function recordManyConfessionsAction(input: {
+  memberIds: string[];
+}): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = recordManySchema.safeParse(input);
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  const today = await tenantToday(context.tenant.id);
+  let done = 0;
+  for (const memberId of new Set(parsed.data.memberIds)) {
+    try {
+      await recordConfession(context, memberId, today, today);
+      done += 1;
+    } catch {
+      // Skipped: already recorded today, archived since, or similar.
+    }
+  }
+  refreshMemberViews();
+  const total = new Set(parsed.data.memberIds).size;
+  const state = await confirmationState("recordedMany", { done, total });
+  return { ...state, ok: done > 0 };
 }
 
 export async function undoConfessionAction(input: {

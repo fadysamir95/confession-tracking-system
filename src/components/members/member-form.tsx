@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
 import type { ActionState } from "@/lib/action-state";
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
@@ -28,6 +28,8 @@ export function MemberForm({
   defaultIntervalDays,
   today,
   action,
+  onCancel,
+  onSaved,
   locale,
   dict,
 }: {
@@ -36,18 +38,35 @@ export function MemberForm({
   defaultIntervalDays: number;
   today: string;
   action: MemberFormAction;
+  /** In the side panel: close it, instead of linking back to the roster. */
+  onCancel?: () => void;
+  /** Called once when the action reports success (the panel's action does not redirect). */
+  onSaved?: () => void;
   locale: Locale;
   dict: Dictionary;
 }) {
   const [state, formAction] = useActionState(action, INITIAL_ACTION_STATE);
   const isEdit = mode === "edit";
   const f = dict.memberForm;
+  const embedded = Boolean(onCancel);
+
+  useEffect(() => {
+    if (state.ok) onSaved?.();
+  }, [state, onSaved]);
 
   return (
-    <form action={formAction} className="surface-card form-card">
+    <form
+      action={formAction}
+      className={
+        embedded ? "form-card form-card--embedded" : "surface-card form-card"
+      }
+    >
       {member ? <input type="hidden" name="id" value={member.id} /> : null}
       {state.message ? (
-        <div className="form-alert form-alert--error form-card__alert" role="alert">
+        <div
+          className="form-alert form-alert--error form-card__alert"
+          role="alert"
+        >
           {state.message}
         </div>
       ) : null}
@@ -150,9 +169,19 @@ export function MemberForm({
       </div>
 
       <div className="form-actions">
-        <Link className="button button--secondary" href="/">
-          {dict.common.cancel}
-        </Link>
+        {onCancel ? (
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={onCancel}
+          >
+            {dict.common.cancel}
+          </button>
+        ) : (
+          <Link className="button button--secondary" href="/">
+            {dict.common.cancel}
+          </Link>
+        )}
         <SubmitButton
           pendingLabel={isEdit ? dict.common.updating : dict.common.saving}
         >

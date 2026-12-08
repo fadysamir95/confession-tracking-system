@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Cairo } from "next/font/google";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { AppPreloader } from "@/components/ui/app-preloader";
@@ -18,14 +18,14 @@ import "./globals.css";
  * previous stack named system faces only, so the Arabic looked different — and
  * usually plainer — on every machine.
  *
- * IBM Plex Sans Arabic was chosen for even stroke weight and open letterforms
- * at small sizes, which suits a dense roster, and its Latin glyphs match, so the
+ * Cairo, by request: a rounded, friendly face with a matching Latin set, so the
  * digits and English names the interface keeps in Latin do not look borrowed.
- * Changing the face later is this one declaration plus the name in `base.css`.
+ * It is a variable font, so no weight list is given and the page's in-between
+ * weights (650, 720, 760...) render as written. Changing the face later is this
+ * one declaration plus the name in `base.css`.
  */
-const arabicFont = IBM_Plex_Sans_Arabic({
+const arabicFont = Cairo({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-arabic-web",
 });

@@ -1065,3 +1065,13 @@ html[data-recent="hidden"] .recent-card {
     width: 100%;
   }
 }
+
+.followup__pending {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.followup-row.is-clickable {
+  cursor: pointer;
+}

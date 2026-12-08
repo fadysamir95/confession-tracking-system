@@ -121,6 +121,11 @@ export const recordConfessionSchema = z.object({
 
 export const undoConfessionSchema = recordConfessionSchema;
 
+/** Everyone ticked in the roster, to be recorded for today in one go. */
+export const recordManySchema = z.object({
+  memberIds: z.array(z.string().cuid()).min(1).max(200),
+});
+
 export const memberIdSchema = z.string().cuid();
 
 export const extendMemberSchema = z.object({

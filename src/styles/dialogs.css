@@ -143,9 +143,15 @@ dialog::backdrop {
 
 .drawer-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
-  margin-bottom: 25px;
+  margin-bottom: 12px;
+}
+
+.drawer-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 /* The follow-up controls, in whichever of their two sizes the surface needs.
@@ -158,12 +164,60 @@ dialog::backdrop {
   gap: 6px;
 }
 
+/* The panel's contact controls: the reminder and the extension each take a
+   full row; chat and call sit side by side between them. */
 .follow-up--button {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
 .follow-up--button .follow-up__remind,
+.follow-up--button .extend-menu {
+  grid-column: 1 / -1;
+}
+
+.follow-up--button .extend-menu {
+  display: flex;
+}
+
+.follow-up--button .follow-up__extend {
+  width: 100%;
+}
+
+.follow-up__extend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.follow-up__extend:hover {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.follow-up__extend svg,
+.follow-up--button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
+.follow-up--button .extend-menu__label {
+  margin: 0;
+}
+
+.follow-up--button .follow-up__remind,
+.follow-up--button .follow-up__call,
 .follow-up--button .follow-up__whatsapp {
   display: flex;
   align-items: center;
@@ -294,8 +348,7 @@ dialog::backdrop {
 
 .drawer-contact-actions {
   display: grid;
-  gap: 8px;
-  margin-bottom: 25px;
+  margin-bottom: 22px;
 }
 
 .drawer-contact-actions:empty {
@@ -613,4 +666,16 @@ dialog::backdrop {
 
 .timeline__toggle {
   margin-top: 12px;
+}
+
+/* The add-person form inside the side panel: no card of its own. */
+.form-card--embedded {
+  width: 100%;
+  padding: 0;
+}
+
+.drawer-header__sub {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
 }

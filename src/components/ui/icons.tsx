@@ -108,6 +108,15 @@ export function PhoneIcon(props: IconProps) {
   );
 }
 
+export function WhatsAppIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6L3 21Z" />
+      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.2-1.9-1-.9.7a3.6 3.6 0 0 1-1.6-1.6l.7-.9-1-1.9L9 9.5Z" />
+    </IconBase>
+  );
+}
+
 export function BellIcon(props: IconProps) {
   return (
     <IconBase {...props}>

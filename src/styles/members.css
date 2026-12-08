@@ -191,8 +191,11 @@ kbd {
   font-size: 0.65rem;
 }
 
+/* The table scrolls inside its own box so the header row can stay pinned while a
+   long list passes underneath it. */
 .members-table-wrap {
-  overflow-x: auto;
+  max-height: min(72vh, 760px);
+  overflow: auto;
 }
 
 .members-table {
@@ -202,6 +205,10 @@ kbd {
 }
 
 .members-table th {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  background: var(--surface);
   height: 39px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
@@ -986,8 +993,7 @@ kbd {
   font-size: 0.64rem;
 }
 
-.members-table tr.is-overdue .due-description,
-.members-table tr.is-overdue .elapsed-value {
+.members-table tr.is-overdue .due-description {
   color: var(--danger);
   font-weight: 680;
 }
@@ -1087,4 +1093,69 @@ kbd {
     width: 44px;
     height: 44px;
   }
+}
+
+/* Reach-out icons in a list row: quiet outlined squares, green on hover. */
+.contact-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.contact-button:hover {
+  border-color: #abd3c8;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+@media (max-width: 760px) {
+  .member-card__actions .contact-button {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Row selection and the bar that acts on it. */
+.select-cell {
+  width: 38px;
+  padding-inline-end: 0 !important;
+}
+
+.select-cell input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.members-bulk {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #cfe3dc;
+  background: var(--primary-soft);
+  font-size: 0.78rem;
+}
+
+.members-bulk__confirm {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.member-note {
+  display: block;
+  max-width: 230px;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #8a6d1d;
+  font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

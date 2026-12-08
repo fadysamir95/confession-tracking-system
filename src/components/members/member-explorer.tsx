@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { recordManyConfessionsAction } from "@/app/actions/member-actions";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import {
   filterMembers,
@@ -9,6 +17,7 @@ import {
   getMemberCounts,
   MEMBER_FILTERS,
   MEMBER_SORTS,
+  OFFERED_MEMBER_SORTS,
   searchMembers,
   sortLabel,
   sortMembers,
@@ -26,7 +35,9 @@ import {
   CloseIcon,
   SearchIcon,
 } from "@/components/ui/icons";
+import { AddMemberDrawer } from "@/components/members/add-member-drawer";
 import { MemberDrawer } from "@/components/members/member-drawer";
+import { ContactButtons } from "@/components/members/contact-buttons";
 import { MemberActionsMenu } from "@/components/members/member-actions-menu";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
 import {
@@ -38,7 +49,11 @@ import { scrollIntoView } from "@/lib/scroll";
 
 const PAGE_SIZE = 15;
 
-function dueDescription(member: DashboardMember, locale: Locale, dict: Dictionary): string {
+function dueDescription(
+  member: DashboardMember,
+  locale: Locale,
+  dict: Dictionary,
+): string {
   if (member.status === "OVERDUE") {
     return fill(dict.phrases.overdue, {
       days: formatPlural(member.daysOverdue, locale, dict.days),
@@ -73,6 +88,7 @@ export function MemberExplorer({
   canManageLifecycle,
   dateFormat,
   autoFocus = false,
+  defaultIntervalDays,
   locale,
   dict,
 }: {
@@ -81,15 +97,22 @@ export function MemberExplorer({
   canManageLifecycle: boolean;
   dateFormat: SupportedDateFormat;
   autoFocus?: boolean;
+  defaultIntervalDays: number;
   locale: Locale;
   dict: Dictionary;
 }) {
   const { filter, setFilter } = useMemberFilter();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<(typeof MEMBER_SORTS)[number]>("ATTENTION");
-  const [recordTargetState, setRecordTargetState] = useState<RecordTarget | null>(null);
+  const [recordTargetState, setRecordTargetState] =
+    useState<RecordTarget | null>(null);
   const [drawerMemberId, setDrawerMemberId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  // Ticked rows, and the two-step "record attendance" confirmation.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [recording, startRecording] = useTransition();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const m = dict.members;
 
@@ -142,6 +165,13 @@ export function MemberExplorer({
     currentPage * PAGE_SIZE,
   );
 
+  // The "N" shortcut (see DashboardShortcuts) asks for the add panel by event.
+  useEffect(() => {
+    const open = () => setAddOpen(true);
+    window.addEventListener("open-add-member", open);
+    return () => window.removeEventListener("open-add-member", open);
+  }, []);
+
   useEffect(() => {
     if (autoFocus) searchInputRef.current?.focus();
   }, [autoFocus]);
@@ -161,23 +191,80 @@ export function MemberExplorer({
     NO_PHONE: counts.noPhone,
   };
 
+  // Only people still on screen count: a row ticked and then filtered away must
+  // not be acted on out of sight.
+  const selectedMembers = visibleMembers.filter((member) =>
+    selected.has(member.id),
+  );
+  const pageSelectedCount = pageMembers.filter((member) =>
+    selected.has(member.id),
+  ).length;
+
+  function toggleMember(id: string) {
+    setConfirming(false);
+    setSelected((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    setConfirming(false);
+    setSelected((was) => {
+      const next = new Set(was);
+      const everyone = pageMembers.every((member) => next.has(member.id));
+      for (const member of pageMembers) {
+        if (everyone) next.delete(member.id);
+        else next.add(member.id);
+      }
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelected(new Set());
+    setConfirming(false);
+  }
+
+  function recordSelected() {
+    const memberIds = selectedMembers.map((member) => member.id);
+    startRecording(async () => {
+      const result = await recordManyConfessionsAction({ memberIds });
+      setToast(result.message);
+      if (result.ok) clearSelection();
+      setConfirming(false);
+    });
+  }
+
   const pageLabel = fill(m.pageOf, {
     current: formatNumber(currentPage, locale),
     total: formatNumber(pageCount, locale),
   });
 
   return (
-    <section className="members-section" id="members" aria-labelledby="members-heading">
+    <section
+      className="members-section"
+      id="members"
+      aria-labelledby="members-heading"
+    >
       <div className="section-heading members-section__heading">
         <div>
           <h2 id="members-heading">{m.heading}</h2>
           <p>{m.body}</p>
         </div>
         <div className="members-section__links">
-          <Link className="button button--secondary button--small" href="/members/new">
+          <button
+            type="button"
+            className="button button--secondary button--small"
+            onClick={() => setAddOpen(true)}
+          >
             {dict.dashboard.quick.addMember}
-          </Link>
-          <Link className="button button--secondary button--small" href="/members/import">
+          </button>
+          <Link
+            className="button button--secondary button--small"
+            href="/members/import"
+          >
             {dict.dashboard.quick.importMembers}
           </Link>
         </div>
@@ -235,7 +322,7 @@ export function MemberExplorer({
                 resetToFirstPage();
               }}
             >
-              {MEMBER_SORTS.map((option) => (
+              {OFFERED_MEMBER_SORTS.map((option) => (
                 <option key={option} value={option}>
                   {sortLabel(option, dict)}
                 </option>
@@ -264,7 +351,11 @@ export function MemberExplorer({
             {query
               ? fill(dict.phrases.resultCountMatching, {
                   count: formatNumber(visibleMembers.length, locale),
-                  noun: formatPlural(visibleMembers.length, locale, dict.nouns.member),
+                  noun: formatPlural(
+                    visibleMembers.length,
+                    locale,
+                    dict.nouns.member,
+                  ),
                   query,
                 })
               : formatPlural(visibleMembers.length, locale, dict.nouns.member)}
@@ -289,18 +380,91 @@ export function MemberExplorer({
 
         {pageMembers.length ? (
           <>
+            {selectedMembers.length ? (
+              <div
+                className="members-bulk"
+                role="region"
+                aria-label={fill(m.bulk.selected, {
+                  count: selectedMembers.length,
+                })}
+              >
+                <strong>
+                  {fill(m.bulk.selected, {
+                    count: formatNumber(selectedMembers.length, locale),
+                  })}
+                </strong>
+                {confirming ? (
+                  <>
+                    <span className="members-bulk__confirm">
+                      {fill(m.bulk.confirm, {
+                        count: formatNumber(selectedMembers.length, locale),
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className="button button--small button--primary"
+                      onClick={recordSelected}
+                      disabled={recording}
+                    >
+                      {recording ? m.bulk.recording : m.bulk.confirmYes}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--small button--secondary"
+                      onClick={() => setConfirming(false)}
+                      disabled={recording}
+                    >
+                      {dict.common.cancel}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="button button--small button--primary"
+                      onClick={() => setConfirming(true)}
+                    >
+                      <CheckIcon /> {m.bulk.record}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link text-link--button"
+                      onClick={clearSelection}
+                    >
+                      {m.bulk.clear}
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="members-table-wrap">
               <table className="members-table">
                 <thead>
                   <tr>
+                    <th className="select-cell">
+                      <input
+                        type="checkbox"
+                        aria-label={m.bulk.selectAll}
+                        checked={pageSelectedCount === pageMembers.length}
+                        ref={(node) => {
+                          if (node) {
+                            node.indeterminate =
+                              pageSelectedCount > 0 &&
+                              pageSelectedCount < pageMembers.length;
+                          }
+                        }}
+                        onChange={togglePage}
+                      />
+                    </th>
                     <th>{m.columns.name}</th>
                     <th>{m.columns.status}</th>
                     <th>{m.columns.last}</th>
                     <th>{m.columns.limit}</th>
-                    <th>{m.columns.since}</th>
                     <th>{m.columns.nextDue}</th>
                     <th>
-                      <span className="visually-hidden">{m.columns.actions}</span>
+                      <span className="visually-hidden">
+                        {m.columns.actions}
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -314,13 +478,31 @@ export function MemberExplorer({
                       key={member.id}
                       className={`is-clickable${member.status === "OVERDUE" ? " is-overdue" : ""}`}
                       onClick={(event) => {
-                        if ((event.target as HTMLElement).closest("a, button")) return;
+                        if (
+                          (event.target as HTMLElement).closest(
+                            "a, button, input, label, .select-cell",
+                          )
+                        )
+                          return;
                         setDrawerMemberId(member.id);
                       }}
                     >
+                      <td className="select-cell">
+                        <input
+                          type="checkbox"
+                          aria-label={fill(m.bulk.selectRow, {
+                            name: member.name,
+                          })}
+                          checked={selected.has(member.id)}
+                          onChange={() => toggleMember(member.id)}
+                        />
+                      </td>
                       <td>
                         <div className="person-cell">
-                          <span className="avatar avatar--small" aria-hidden="true">
+                          <span
+                            className="avatar avatar--small"
+                            aria-hidden="true"
+                          >
                             {getInitials(member.name)}
                           </span>
                           <div>
@@ -333,12 +515,23 @@ export function MemberExplorer({
                               {member.name}
                             </button>
                             {member.phone ? (
-                              <a className="phone-link" href={`tel:${member.phone}`}>
+                              <a
+                                className="phone-link"
+                                href={`tel:${member.phone}`}
+                              >
                                 {member.phone}
                               </a>
                             ) : (
                               <span className="muted-value">{m.noPhone}</span>
                             )}
+                            {member.administrativeNote ? (
+                              <span
+                                className="member-note"
+                                title={member.administrativeNote}
+                              >
+                                {member.administrativeNote}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </td>
@@ -358,18 +551,15 @@ export function MemberExplorer({
                       </td>
                       <td>
                         <span className="limit-value">
-                          {formatPlural(member.effectiveIntervalDays, locale, dict.days)}
+                          {formatPlural(
+                            member.effectiveIntervalDays,
+                            locale,
+                            dict.days,
+                          )}
                         </span>
-                        {member.hasCustomInterval ? <small>{m.custom}</small> : null}
-                      </td>
-                      <td className="elapsed-value">
-                        {member.daysSinceLastConfession === null
-                          ? dict.common.none
-                          : formatPlural(
-                              member.daysSinceLastConfession,
-                              locale,
-                              dict.days,
-                            )}
+                        {member.hasCustomInterval ? (
+                          <small>{m.custom}</small>
+                        ) : null}
                       </td>
                       <td>
                         {formatDate(
@@ -381,11 +571,14 @@ export function MemberExplorer({
                       </td>
                       <td>
                         <div className="row-actions">
+                          <ContactButtons member={member} dict={dict} />
                           <button
                             className="button button--small button--primary register-button"
                             type="button"
                             onClick={() =>
-                              setRecordTargetState(recordTarget(member, today, dateFormat))
+                              setRecordTargetState(
+                                recordTarget(member, today, dateFormat),
+                              )
                             }
                           >
                             <CheckIcon /> {m.recordConfession}
@@ -413,13 +606,21 @@ export function MemberExplorer({
                   key={member.id}
                 >
                   <div className="member-card__header">
-                    <button type="button" onClick={() => setDrawerMemberId(member.id)}>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerMemberId(member.id)}
+                    >
                       <span className="avatar" aria-hidden="true">
                         {getInitials(member.name)}
                       </span>
                       <span>
                         <strong>{member.name}</strong>
                         <small>{member.phone ?? m.noPhoneLong}</small>
+                        {member.administrativeNote ? (
+                          <small className="member-note">
+                            {member.administrativeNote}
+                          </small>
+                        ) : null}
                       </span>
                     </button>
                     <StatusBadge status={member.status} dict={dict} />
@@ -454,16 +655,23 @@ export function MemberExplorer({
                     <div>
                       <span>{m.columns.limit}</span>
                       <strong>
-                        {formatPlural(member.effectiveIntervalDays, locale, dict.days)}
+                        {formatPlural(
+                          member.effectiveIntervalDays,
+                          locale,
+                          dict.days,
+                        )}
                       </strong>
                     </div>
                   </div>
                   <div className="member-card__actions">
+                    <ContactButtons member={member} dict={dict} />
                     <button
                       className="button button--primary register-button"
                       type="button"
                       onClick={() =>
-                        setRecordTargetState(recordTarget(member, today, dateFormat))
+                        setRecordTargetState(
+                          recordTarget(member, today, dateFormat),
+                        )
                       }
                     >
                       <CheckIcon /> {m.recordConfession}
@@ -543,6 +751,19 @@ export function MemberExplorer({
         locale={locale}
         dict={dict}
       />
+      <AddMemberDrawer
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onSaved={() => {
+          setAddOpen(false);
+          setToast(dict.dashboard.saved);
+        }}
+        defaultIntervalDays={defaultIntervalDays}
+        today={today}
+        locale={locale}
+        dict={dict}
+      />
+
       {toast ? (
         <div className="action-toast" role="status">
           <CheckIcon /> {toast}

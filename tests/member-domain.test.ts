@@ -243,6 +243,17 @@ describe("duration extension", () => {
  * marker that is off by a day is worse than no marker, because it looks like a
  * fact.
  */
+describe("roster note", () => {
+  it("carries the priest's note through to the list item", () => {
+    const item = toMemberListItem(
+      { id: "m1", name: "A", phone: null, lastConfessionDate: "2026-09-01", confessionIntervalDays: 30, administrativeNote: "Away until January" },
+      settings,
+      "2026-10-21",
+    );
+    expect(item.administrativeNote).toBe("Away until January");
+  });
+});
+
 describe("reminder marker", () => {
   it("reports the tenant's day, not UTC's", () => {
     // 23:30 UTC is already the next day in Cairo and already the previous day in

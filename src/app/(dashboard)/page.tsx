@@ -87,6 +87,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
           <MemberExplorer
             members={data.members}
+            defaultIntervalDays={data.settings.defaultIntervalDays}
             today={data.today}
             canManageLifecycle={data.canManageLifecycle}
             dateFormat={data.settings.dateFormat}

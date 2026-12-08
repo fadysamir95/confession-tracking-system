@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 
 /**
  * Dashboard shortcuts, matched on the physical key rather than the character.
@@ -20,8 +19,6 @@ import { useRouter } from "next/navigation";
  * the search box.
  */
 export function DashboardShortcuts() {
-  const router = useRouter();
-
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
@@ -37,13 +34,13 @@ export function DashboardShortcuts() {
         document.querySelector<HTMLInputElement>("[data-member-search]")?.focus();
       } else if (event.code === "KeyN") {
         event.preventDefault();
-        router.push("/members/new");
+        window.dispatchEvent(new Event("open-add-member"));
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [router]);
+  }, []);
 
   return null;
 }

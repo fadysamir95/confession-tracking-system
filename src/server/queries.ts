@@ -38,6 +38,8 @@ const memberSelect = {
   // whether somebody has already been asked to return.
   extendedUntil: true,
   reminderSentAt: true,
+  // A one-line note the priest wrote about the person, shown in the roster row.
+  administrativeNote: true,
 } as const;
 
 export interface DashboardMember extends ReturnType<typeof toMemberListItem> {
@@ -112,7 +114,7 @@ function addWhatsAppUrl(
     // is still withheld from anyone inside their limit, because a WhatsApp button
     // on a member who is on time is a control with nothing to do, and a roster
     // where most rows carry one buries the two rows that do need it.
-    whatsappUrl: shouldOfferContact(member.status, contactUrl) ? contactUrl : null,
+    whatsappUrl: shouldOfferContact(contactUrl) ? contactUrl : null,
   };
 }
 
@@ -250,7 +252,6 @@ export async function getMemberDetails(context: TenantContext, memberId: string)
       where: { tenantId, id: memberId, archivedAt: null },
       select: {
         ...memberSelect,
-        administrativeNote: true,
         records: {
           orderBy: { confessionDate: "desc" },
           select: { id: true, confessionDate: true, createdAt: true },
@@ -285,9 +286,7 @@ export async function getMemberDetails(context: TenantContext, memberId: string)
     // Same rule as the dashboard's, for the same reason: this is the drawer, so
     // it is the surface most likely to be handed to a visitor, and a row of
     // controls with nothing to do on it is worse than none.
-    whatsappUrl: shouldOfferContact(metricsMember.status, contactUrl)
-      ? contactUrl
-      : null,
+    whatsappUrl: shouldOfferContact(contactUrl) ? contactUrl : null,
     history: member.records.map((record) => ({
       id: record.id,
       confessionDate: record.confessionDate,

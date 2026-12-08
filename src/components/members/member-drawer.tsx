@@ -105,18 +105,34 @@ export function MemberDrawer({
               {details?.name.slice(0, 1).toUpperCase() ?? "…"}
             </span>
             <div>
-              <h2 id="member-drawer-title">{details?.name ?? d.loadingTitle}</h2>
-              {details ? <StatusBadge status={details.status} dict={dict} /> : null}
+              <h2 id="member-drawer-title">
+                {details?.name ?? d.loadingTitle}
+              </h2>
+              {details ? (
+                <StatusBadge status={details.status} dict={dict} />
+              ) : null}
             </div>
           </div>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={closeDialog}
-            aria-label={d.close}
-          >
-            <CloseIcon />
-          </button>
+          <div className="drawer-header__tools">
+            {details ? (
+              <Link
+                className="icon-button"
+                href={`/members/${details.id}/edit`}
+                title={d.edit}
+                aria-label={d.edit}
+              >
+                <EditIcon />
+              </Link>
+            ) : null}
+            <button
+              className="icon-button"
+              type="button"
+              onClick={closeDialog}
+              aria-label={d.close}
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </header>
 
         <div className="drawer-body">
@@ -150,9 +166,6 @@ export function MemberDrawer({
                 >
                   <CheckIcon /> {d.record}
                 </button>
-                <Link className="button button--secondary" href={`/members/${details.id}/edit`}>
-                  <EditIcon /> {d.edit}
-                </Link>
               </div>
 
               {/* The same controls as the roster row and the attention queue,
@@ -179,9 +192,17 @@ export function MemberDrawer({
                 <div className="detail-item">
                   <span>{d.interval}</span>
                   <strong>
-                    {formatPlural(details.effectiveIntervalDays, locale, dict.days)}
+                    {formatPlural(
+                      details.effectiveIntervalDays,
+                      locale,
+                      dict.days,
+                    )}
                   </strong>
-                  <small>{details.hasCustomInterval ? d.customInterval : d.systemDefault}</small>
+                  <small>
+                    {details.hasCustomInterval
+                      ? d.customInterval
+                      : d.systemDefault}
+                  </small>
                 </div>
                 <div className="detail-item">
                   <span>{d.last}</span>
@@ -222,7 +243,9 @@ export function MemberDrawer({
                           // Negative means past the limit. This used to say
                           // "over the limit" for every member with a number,
                           // including the ones with weeks to spare.
-                          details.daysRemaining < 0 ? dict.phrases.overdue : dict.phrases.remaining,
+                          details.daysRemaining < 0
+                            ? dict.phrases.overdue
+                            : dict.phrases.remaining,
                           {
                             days: formatPlural(
                               Math.abs(details.daysRemaining),

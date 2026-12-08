@@ -50,6 +50,8 @@ export interface MemberListItem extends MemberMetrics {
    * browser to print a day the server already knows.
    */
   reminderSentOn: string | null;
+  /** The priest's short note about the person, when the source carried one. */
+  administrativeNote?: string | null;
 }
 
 export interface MemberSource {
@@ -60,6 +62,7 @@ export interface MemberSource {
   confessionIntervalDays: number | null;
   extendedUntil?: string | null;
   reminderSentAt?: Date | null;
+  administrativeNote?: string | null;
 }
 
 export interface MemberSettingsInput {

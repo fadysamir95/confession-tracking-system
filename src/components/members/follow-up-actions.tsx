@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { BellIcon, ClockIcon, CloseIcon, ExternalLinkIcon } from "@/components/ui/icons";
+import {
+  BellIcon,
+  ClockIcon,
+  CloseIcon,
+  PhoneIcon,
+  WhatsAppIcon,
+} from "@/components/ui/icons";
+import { foldDigits } from "@/lib/text-fold";
 import type { MemberStatus } from "@/lib/constants";
 import { EXTENSION_PRESETS } from "@/lib/constants";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
@@ -28,6 +35,8 @@ import {
 export interface FollowUpTarget {
   id: string;
   name: string;
+  /** Only used by the panel's big buttons, for the call link. */
+  phone?: string | null;
   status: MemberStatus;
   /** Present only for a member past the limit. The server decides. */
   reminderUrl: string | null;
@@ -103,8 +112,10 @@ export function FollowUpActions({
    * layout collapses with it. `FollowUpActions` returning null is a normal
    * outcome, not an error case, and every caller renders it unconditionally.
    */
-  const offersExtension = member.status === "OVERDUE" && !member.activeExtension;
+  const offersExtension =
+    member.status === "OVERDUE" && !member.activeExtension;
   if (
+    !(on && member.phone) &&
     !member.reminderUrl &&
     !member.whatsappUrl &&
     !member.activeExtension &&
@@ -142,7 +153,9 @@ export function FollowUpActions({
           }
         >
           <BellIcon />
-          {on ? <span>{member.reminderSentOn ? m.remindAgain : m.remind}</span> : null}
+          {on ? (
+            <span>{member.reminderSentOn ? m.remindAgain : m.remind}</span>
+          ) : null}
           {on && member.reminderSentOn ? (
             <span className="follow-up__flag">{m.remindedShort}</span>
           ) : null}
@@ -158,8 +171,20 @@ export function FollowUpActions({
           title={m.whatsappTooltip}
           aria-label={fill(m.whatsappLabel, { name: member.name })}
         >
-          <ExternalLinkIcon />
+          <WhatsAppIcon />
           {on ? <span>{m.whatsapp}</span> : null}
+        </a>
+      ) : null}
+
+      {on && member.phone ? (
+        <a
+          className="follow-up__call"
+          href={`tel:${foldDigits(member.phone).replace(/[^d+]/g, "")}`}
+          title={m.call}
+          aria-label={fill(m.callLabel, { name: member.name })}
+        >
+          <PhoneIcon />
+          <span>{m.call}</span>
         </a>
       ) : null}
 
@@ -265,7 +290,7 @@ function ExtendMenu({
     <div className="extend-menu" ref={containerRef}>
       <button
         type="button"
-        className="icon-button"
+        className={label ? "follow-up__extend" : "icon-button"}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -279,7 +304,12 @@ function ExtendMenu({
       </button>
 
       {open ? (
-        <div className="extend-menu__list" id={menuId} role="menu" aria-label={menuLabel}>
+        <div
+          className="extend-menu__list"
+          id={menuId}
+          role="menu"
+          aria-label={menuLabel}
+        >
           {EXTENSION_PRESETS.map((days) => (
             <button
               key={days}
