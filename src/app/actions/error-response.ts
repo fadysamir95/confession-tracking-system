@@ -32,6 +32,13 @@ export async function failureState(
     return { ok: false, message: errorMessage(error.code, dict, error.params) };
   }
 
+  // The reader gets the generic sentence; the cause goes to the server log, so
+  // an unexpected failure is diagnosable instead of silent. Only the error's
+  // name and message are written, never the request data.
+  console.error(
+    `[action:${fallback}]`,
+    error instanceof Error ? `${error.name}: ${error.message}` : "non-Error thrown",
+  );
   return { ok: false, message: fill(dict.errors[fallback], params) };
 }
 
