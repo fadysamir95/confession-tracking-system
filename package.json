@@ -21,6 +21,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "invite:new": "tsx scripts/create-invite.ts",
+    "db:seed-demo": "tsx scripts/seed-demo-members.ts",
     "db:studio": "prisma studio",
     "smoke": "node scripts/smoke-test.mjs",
     "check:arabic": "node scripts/check-arabic-strings.mjs",
