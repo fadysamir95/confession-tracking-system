@@ -44,6 +44,8 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl,
       DIRECT_DATABASE_URL: testDatabaseUrl,
       NODE_ENV: "test",
+      // A fixed key for tests only: 32 zero bytes. Never a real deployment value.
+      TWO_FACTOR_ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
       // Keep reset emails out of the test output. The mailer refuses to send
       // without this in production, but tests run with NODE_ENV=test and would
       // otherwise print reset links into the console.

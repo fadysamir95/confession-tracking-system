@@ -12,6 +12,7 @@ import {
   listUserSessions,
   requireCapability,
 } from "@/server/auth";
+import { isTwoFactorAvailable, isTwoFactorEnabled } from "@/server/two-factor";
 import { getRecentAuditLogs } from "@/server/queries";
 import { getSettings } from "@/server/settings";
 
@@ -41,6 +42,7 @@ export default async function SettingsPage() {
   ]);
 
   const settings = await getSettings(tenantId, locale);
+  const twoFactorEnabled = await isTwoFactorEnabled(context.user.id);
 
   const now = new Date();
   const sessions: SessionView[] = rawSessions
@@ -85,6 +87,8 @@ export default async function SettingsPage() {
         timezone={settings.timezone}
         locale={locale}
         dict={dict}
+        twoFactorEnabled={twoFactorEnabled}
+        twoFactorAvailable={isTwoFactorAvailable()}
       />
 
       {auditEntries.length > 0 ? (

@@ -4061,3 +4061,25 @@ li.is-active .trends-chart__bar {
   .trends-chart__bars { gap: 3px; }
   .trends-chart__bars li:nth-child(even) .trends-chart__label { visibility: hidden; }
 }
+
+/* Two-step verification */
+.two-factor h4 { margin: 16px 0 4px; }
+.two-factor__on { color: var(--primary); background: var(--primary-soft); }
+.two-factor__secret {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-strong);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+.two-factor__codes {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 6px 24px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.two-factor__codes code { font-size: 0.95rem; letter-spacing: 0.06em; }

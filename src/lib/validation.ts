@@ -34,6 +34,15 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const twoFactorCodeSchema = z.object({
+  // An authenticator code or a recovery code; the server tells them apart.
+  code: z.string().trim().min(6).max(20),
+});
+
+export const disableTwoFactorSchema = twoFactorCodeSchema.extend({
+  password: z.string().min(1).max(200),
+});
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
 });

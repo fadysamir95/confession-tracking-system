@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, type Locale } from "@/lib/i18n";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ShieldIcon } from "@/components/ui/icons";
+import { TwoFactorSettings } from "@/components/settings/two-factor-settings";
 
 export interface SessionView {
   id: string;
@@ -91,7 +92,11 @@ export function SecuritySettings({
   timezone,
   locale,
   dict,
+  twoFactorEnabled,
+  twoFactorAvailable,
 }: {
+  twoFactorEnabled: boolean;
+  twoFactorAvailable: boolean;
   sessions: SessionView[];
   currentSessionId: string | null;
   timezone: string;
@@ -113,6 +118,11 @@ export function SecuritySettings({
           <p className="security-description">{dict.security.changeBody}</p>
           <ChangePasswordForm dict={dict} />
         </div>
+        <TwoFactorSettings
+          enabled={twoFactorEnabled}
+          available={twoFactorAvailable}
+          dict={dict}
+        />
         <div>
           <h3>{dict.security.sessionsTitle}</h3>
           <p className="security-description">{dict.security.sessionsBody}</p>

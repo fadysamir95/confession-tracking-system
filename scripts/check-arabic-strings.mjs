@@ -69,6 +69,14 @@ const IGNORED = new Set([...` \t.,:;!?()[]{}<>"'\`~@#$%^&*_+=|\\/-\u00a0`]);
  */
 const LATIN_ALLOWED = new Map([
   ["Argon2id", "the hashing algorithm, named in the security copy"],
+  ["Google", "a product name: the authenticator app the setup copy names"],
+  ["Microsoft", "a product name: the authenticator app the setup copy names"],
+  ["Authenticator", "a product name: the authenticator app the setup copy names"],
+  ["Aegis", "a product name: the authenticator app the setup copy names"],
+  ["TWO", "part of the TWO_FACTOR_ENCRYPTION_KEY setting name, which is not localised"],
+  ["FACTOR", "part of the TWO_FACTOR_ENCRYPTION_KEY setting name, which is not localised"],
+  ["ENCRYPTION", "part of the TWO_FACTOR_ENCRYPTION_KEY setting name, which is not localised"],
+  ["KEY", "part of the TWO_FACTOR_ENCRYPTION_KEY setting name, which is not localised"],
   ["argon2id", "the hashing algorithm, lower-cased mid-sentence"],
   ["Next", "the framework, named in the deployment copy"],
   ["Action", "as in Next.js Server Actions"],

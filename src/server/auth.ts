@@ -127,6 +127,8 @@ async function registerLoginFailure(throttles: LoginThrottle[]): Promise<void> {
 
 export interface LoginResult {
   user: SessionUser;
+  /** The password was right but a second factor is still owed before a session exists. */
+  twoFactorRequired: boolean;
   tenant: { id: string; name: string; slug: string };
   role: UserRole;
 }
@@ -236,6 +238,7 @@ export async function authenticateCredentials(
   });
 
   return {
+    twoFactorRequired: Boolean(user.totpSecretEnc && user.totpEnabledAt),
     user: { id: user.id, name: user.name, email: user.email, locale: user.locale },
     tenant: {
       id: resolved.tenant.id,

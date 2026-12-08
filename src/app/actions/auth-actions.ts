@@ -12,6 +12,7 @@ import {
   revokeAllOtherSessions,
   revokeOwnSession,
 } from "@/server/auth";
+import { isTwoFactorAvailable, setPendingLogin } from "@/server/two-factor";
 import { getMemberDetails } from "@/server/queries";
 import {
   changePasswordSchema,
@@ -64,6 +65,14 @@ export async function loginAction(
   );
   if (!result) {
     return refusalState("INVALID_CREDENTIALS");
+  }
+
+  if (result.twoFactorRequired) {
+    // Fail closed: an account that has two-factor on must never be let in
+    // without it, even if the deployment lost the key that checks the codes.
+    if (!isTwoFactorAvailable()) return refusalState("TWO_FACTOR_NOT_CONFIGURED");
+    await setPendingLogin(result.user.id);
+    redirect("/login/verify");
   }
 
   await createSession(result.user.id);

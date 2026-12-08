@@ -55,6 +55,9 @@ export const ERROR_CODES = [
   "INVALID_CREDENTIALS",
   "PASSWORD_REQUIRED",
   "INVALID_PASSWORD",
+  "INVALID_TWO_FACTOR_CODE",
+  "TWO_FACTOR_NOT_CONFIGURED",
+  "TWO_FACTOR_ALREADY_ENABLED",
   "SESSION_EXPIRED",
   "SESSION_NOT_FOUND",
 
@@ -103,6 +106,9 @@ const CODE_TO_MESSAGE: Record<ErrorCode, ErrorFallback> = {
   INVALID_CREDENTIALS: "invalidCredentials",
   PASSWORD_REQUIRED: "passwordRequired",
   INVALID_PASSWORD: "passwordIncorrect",
+  INVALID_TWO_FACTOR_CODE: "invalidTwoFactorCode",
+  TWO_FACTOR_NOT_CONFIGURED: "twoFactorNotConfigured",
+  TWO_FACTOR_ALREADY_ENABLED: "twoFactorAlreadyEnabled",
   SESSION_EXPIRED: "sessionExpired",
   SESSION_NOT_FOUND: "sessionNotFound",
 
