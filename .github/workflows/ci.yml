@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Throwaway credentials for a database that exists only for this job.
+      # The roles mirror the README: an owner for migrations and a restricted
+      # application role that cannot bypass Row-Level Security, so the isolation
+      # tests prove something.
+      APP_PW: ci-app-pw-not-a-secret
+      OWNER_PW: ci-owner-pw-not-a-secret
+      APP_URL: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configure database URLs
+        run: |
+          base="127.0.0.1:5432/confession_test?schema=public"
+          app="postgresql://confession_app:${APP_PW}@${base}"
+          owner="postgresql://confession_owner:${OWNER_PW}@${base}"
+          {
+            echo "DATABASE_URL=${app}"
+            echo "TEST_DATABASE_URL=${app}"
+            echo "DIRECT_DATABASE_URL=${owner}"
+            echo "TEST_DIRECT_DATABASE_URL=${owner}"
+          } >> "$GITHUB_ENV"
+
+      - name: Create database roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE confession_owner LOGIN PASSWORD '${OWNER_PW}' NOSUPERUSER NOBYPASSRLS;
+          CREATE ROLE confession_app  LOGIN PASSWORD '${APP_PW}'  NOSUPERUSER NOBYPASSRLS;
+          CREATE DATABASE confession_test OWNER confession_owner;
+          SQL
+          psql -h 127.0.0.1 -U postgres -d confession_test -v ON_ERROR_STOP=1 \
+            -c 'GRANT ALL ON SCHEMA public TO confession_owner; GRANT ALL ON SCHEMA public TO confession_app;'
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:arabic
+      - run: npm run check:secrets
+      - run: npm test
+      - run: npm run build

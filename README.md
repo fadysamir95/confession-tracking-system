@@ -501,6 +501,34 @@ A typical process:
    records and audit logs, and monitor database health.
 8. Issue each new priest an invitation with `npm run invite:new -- --name …`.
 
+### Backups
+
+The database is the only state. Back it up with `pg_dump` as the owner role, in
+custom format so it can be restored selectively, and encrypt the file before it
+leaves the host:
+
+```bash
+pg_dump --format=custom --no-owner "$DIRECT_DATABASE_URL"   | gpg --symmetric --cipher-algo AES256 -o "confession-$(date +%F).dump.gpg"
+```
+
+Run it daily from cron or the platform's scheduler, keep at least 14 daily copies,
+and store them off the database host. A managed PostgreSQL's point-in-time
+recovery is an acceptable substitute if it is enabled and its retention is known.
+
+**A backup that has not been restored is a guess.** Once a quarter, restore the
+latest copy into a scratch database and check that it opens:
+
+```bash
+gpg -d confession-YYYY-MM-DD.dump.gpg > restore.dump
+createdb confession_restore
+pg_restore --no-owner --dbname confession_restore restore.dump
+psql confession_restore -c 'select count(*) from "Member"'
+```
+
+Delete `restore.dump` and the scratch database afterwards: both hold real records.
+Row-Level Security policies are part of the dump, so re-check them after a restore
+by running the isolation tests against the restored schema's migrations.
+
 The application holds no private data in memory beyond the current request, and
 no tenant data is cached between requests, so horizontal scaling needs no
 additional coordination. Sessions live in the database, not in process memory,
