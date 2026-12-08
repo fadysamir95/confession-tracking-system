@@ -111,6 +111,14 @@ const ar: Dictionary = {
   },
 
   nouns: {
+    confession: {
+      zero: "لا اعترافات",
+      one: "اعتراف واحد",
+      two: "اعترافان",
+      few: "{count} اعترافات",
+      many: "{count} اعترافًا",
+      other: "{count} اعتراف",
+    } as PluralForms,
     member: {
       zero: "لا أشخاص",
       one: "شخص واحد",
@@ -452,8 +460,13 @@ const ar: Dictionary = {
       archive: "أرشفة الشخص",
       archivePending: "جارٍ الأرشفة…",
       timelineLatest: "الأحدث",
-      timelineGap: "بعد {days} من الاعتراف السابق",
       timelineFirst: "أول تسجيل",
+      historyTotal: "المسجّل",
+      historyAverage: "المتوسط بين الزيارات",
+      gapBetween: "{days} منذ الزيارة السابقة",
+      gapLong: "أطول من المعتاد ({days})",
+      showAll: "عرض الكل ({count})",
+      showFewer: "عرض أقل",
     },
 
     recordDialog: {

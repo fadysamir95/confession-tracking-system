@@ -97,6 +97,10 @@ const en = {
   },
 
   nouns: {
+    confession: {
+      one: "{count} confession",
+      other: "{count} confessions",
+    } as PluralForms,
     member: {
       one: "member",
       other: "members",
@@ -440,8 +444,13 @@ const en = {
       archive: "Archive member",
       archivePending: "Archiving…",
       timelineLatest: "Latest",
-      timelineGap: "{days} after the previous one",
       timelineFirst: "First recorded",
+      historyTotal: "Recorded",
+      historyAverage: "Average between visits",
+      gapBetween: "{days} since the previous visit",
+      gapLong: "Longer than the usual {days}",
+      showAll: "Show all {count}",
+      showFewer: "Show fewer",
     },
 
     recordDialog: {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { getMemberDetailsAction } from "@/app/actions/auth-actions";
 import { archiveMemberAction } from "@/app/actions/member-actions";
-import { differenceInCalendarDays, formatDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { MemberDetails } from "@/lib/member-view-types";
@@ -17,6 +17,7 @@ import {
   ShieldIcon,
 } from "@/components/ui/icons";
 import type { RecordTarget } from "@/components/members/record-confession-dialog";
+import { ConfessionTimeline } from "@/components/members/confession-timeline";
 import { FollowUpActions } from "@/components/members/follow-up-actions";
 
 export function MemberDrawer({
@@ -243,48 +244,15 @@ export function MemberDrawer({
               <section className="drawer-section">
                 <div className="drawer-section__heading">
                   <h3>{d.history}</h3>
-                  <span>
-                    {fill(dict.phrases.daysCount, {
-                      count: formatNumber(details.history.length, locale),
-                    })}
-                  </span>
                 </div>
                 {details.history.length ? (
-                  <ol className="timeline">
-                    {details.history.map((record, index) => {
-                      // Newest first, so the one after it in the list is the
-                      // one before it in time. The gap is plain subtraction of
-                      // two dates already on screen, not a new rule.
-                      const previous = details.history[index + 1];
-                      return (
-                        <li key={record.id} className={index === 0 ? "is-latest" : undefined}>
-                          <strong>
-                            {formatDate(
-                              record.confessionDate,
-                              details.dateFormat,
-                              locale,
-                              dict.dates.noRecord,
-                            )}
-                          </strong>
-                          {index === 0 ? <em>{d.timelineLatest}</em> : null}
-                          <small>
-                            {previous
-                              ? fill(d.timelineGap, {
-                                  days: formatPlural(
-                                    differenceInCalendarDays(
-                                      record.confessionDate,
-                                      previous.confessionDate,
-                                    ),
-                                    locale,
-                                    dict.days,
-                                  ),
-                                })
-                              : d.timelineFirst}
-                          </small>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  <ConfessionTimeline
+                    history={details.history}
+                    intervalDays={details.effectiveIntervalDays}
+                    dateFormat={details.dateFormat}
+                    locale={locale}
+                    dict={dict}
+                  />
                 ) : (
                   <div className="form-alert">{d.historyEmpty}</div>
                 )}
