@@ -16,9 +16,6 @@ interface DashboardPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** How many overdue people the follow-up list shows before "view all". */
-const FOLLOW_UP_VISIBLE = 8;
-
 export async function generateMetadata() {
   const dict = await getRequestDictionary();
   return { title: dict.dashboard.title };
@@ -78,8 +75,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           ) : null}
 
           <FollowUpSection
-            members={overdue.slice(0, FOLLOW_UP_VISIBLE)}
-            totalOverdue={overdue.length}
+            members={overdue}
             dueSoonCount={data.stats.dueSoon}
             neverRecordedCount={data.stats.neverRecorded}
             today={data.today}

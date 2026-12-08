@@ -1,22 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { markReminderSentAction } from "@/app/actions/member-actions";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
-import { getInitials } from "@/lib/utils";
-import { BellIcon, CheckIcon } from "@/components/ui/icons";
-import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
+import { searchMembers } from "@/lib/member-filters";
+import { getInitials } from "@/lib/utils";
+import { BellIcon, CheckIcon, CloseIcon, SearchIcon } from "@/components/ui/icons";
+import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { MemberActionsMenu } from "@/components/members/member-actions-menu";
 import { MemberDrawer } from "@/components/members/member-drawer";
 import {
   RecordConfessionDialog,
   type RecordTarget,
 } from "@/components/members/record-confession-dialog";
+
+/** How many rows show before "show more", so a long list does not bury the page. */
+const PAGE_SIZE = 10;
+
+/**
+ * "Overdue by N months" thresholds, in days. The number compared is the
+ * member's `daysOverdue`, which is already measured from the due date (last
+ * confession + their own interval), never from the last confession itself.
+ */
+const DURATION_OPTIONS = [
+  { key: "m1", days: 30 },
+  { key: "m2", days: 60 },
+  { key: "m3", days: 90 },
+  { key: "m4", days: 120 },
+  { key: "m5", days: 150 },
+  { key: "m6", days: 180 },
+  { key: "m9", days: 270 },
+  { key: "y1", days: 365 },
+] as const;
+
+const FOLLOW_UP_SORTS = ["overdueDesc", "overdueAsc", "lastOldest", "lastNewest", "name"] as const;
+type FollowUpSort = (typeof FOLLOW_UP_SORTS)[number];
+
+function sortFollowUp(
+  members: DashboardMember[],
+  sort: FollowUpSort,
+  locale: Locale,
+): DashboardMember[] {
+  const byName = (a: DashboardMember, b: DashboardMember) => a.name.localeCompare(b.name, locale);
+  // A missing last date sorts as the oldest possible.
+  const last = (m: DashboardMember) => m.lastConfessionDate ?? "";
+  const sorted = [...members];
+  switch (sort) {
+    case "overdueDesc":
+      return sorted.sort((a, b) => b.daysOverdue - a.daysOverdue || byName(a, b));
+    case "overdueAsc":
+      return sorted.sort((a, b) => a.daysOverdue - b.daysOverdue || byName(a, b));
+    case "lastOldest":
+      return sorted.sort((a, b) => last(a).localeCompare(last(b)) || byName(a, b));
+    case "lastNewest":
+      return sorted.sort((a, b) => last(b).localeCompare(last(a)) || byName(a, b));
+    case "name":
+      return sorted.sort(byName);
+  }
+}
 
 /**
  * Who has not come for a long time, and the one-tap way to ask after them.
@@ -32,7 +78,6 @@ import {
  */
 export function FollowUpSection({
   members,
-  totalOverdue,
   dueSoonCount,
   neverRecordedCount,
   today,
@@ -43,7 +88,6 @@ export function FollowUpSection({
 }: {
   /** The overdue members to show, already ordered longest-overdue first. */
   members: DashboardMember[];
-  totalOverdue: number;
   dueSoonCount: number;
   neverRecordedCount: number;
   today: string;
@@ -59,9 +103,33 @@ export function FollowUpSection({
   // Opened in this session, because the server marker arrives a moment later
   // and a quick double-click must not open the same person twice.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [query, setQuery] = useState("");
+  const [duration, setDuration] = useState("");
+  const [sort, setSort] = useState<FollowUpSort>("overdueDesc");
+  const [visible, setVisible] = useState(PAGE_SIZE);
   const f = dict.dashboard.followUp;
+  const totalOverdue = members.length;
 
-  const pending = members.filter((m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id));
+  // Search, duration and sort all act on the same list, in that order.
+  const shown = useMemo(() => {
+    const minDays = DURATION_OPTIONS.find((o) => o.key === duration)?.days ?? 0;
+    const matched = searchMembers(
+      members.filter((m) => m.daysOverdue >= minDays),
+      query.replace(/s+/g, " "),
+      locale,
+    );
+    return sortFollowUp(matched, sort, locale);
+  }, [members, query, duration, sort, locale]);
+  const filtering = query.trim() !== "" || duration !== "" || sort !== "overdueDesc";
+
+  function resetControls() {
+    setQuery("");
+    setDuration("");
+    setSort("overdueDesc");
+    setVisible(PAGE_SIZE);
+  }
+
+  const pending = shown.filter((m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id));
 
   /** One person per click: browsers only allow a new tab from a direct gesture. */
   function remindNext() {
@@ -91,7 +159,6 @@ export function FollowUpSection({
           <h2 id="followup-heading">
             {f.title} <span className="count-pill">{formatNumber(totalOverdue, locale)}</span>
           </h2>
-          <p>{f.body}</p>
         </div>
         <div className="followup__header-actions">
           {pending.length > 0 ? (
@@ -105,21 +172,74 @@ export function FollowUpSection({
               {fill(dict.dashboard.attention.bulkRemind, { count: pending.length })}
             </button>
           ) : null}
-          {totalOverdue > members.length ? (
-            <button
-              type="button"
-              className="text-link text-link--button"
-              onClick={() => goToFilter("OVERDUE")}
-            >
-              {fill(f.viewAll, { count: formatNumber(totalOverdue, locale) })}
-            </button>
-          ) : null}
         </div>
       </div>
 
       {members.length ? (
+        <div className="followup-toolbar">
+          <div className="search-control">
+            <SearchIcon />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setVisible(PAGE_SIZE);
+              }}
+              placeholder={f.searchPlaceholder}
+              aria-label={f.searchPlaceholder}
+            />
+            {query ? (
+              <button type="button" onClick={() => setQuery("")} aria-label={f.clearSearch}>
+                <CloseIcon />
+              </button>
+            ) : null}
+          </div>
+          <label className="followup-toolbar__field">
+            <span>{f.overdueFilter}</span>
+            <select
+              value={duration}
+              onChange={(event) => {
+                setDuration(event.target.value);
+                setVisible(PAGE_SIZE);
+              }}
+            >
+              <option value="">{f.anyDuration}</option>
+              {DURATION_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {f.durations[o.key]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="followup-toolbar__field">
+            <span>{f.sortBy}</span>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as FollowUpSort)}
+            >
+              {FOLLOW_UP_SORTS.map((option) => (
+                <option key={option} value={option}>
+                  {f.sorts[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {filtering ? (
+            <button type="button" className="text-link text-link--button" onClick={resetControls}>
+              {f.clearFilters}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {members.length && !shown.length ? (
+        <p className="followup__empty">{f.noMatches}</p>
+      ) : null}
+
+      {shown.length ? (
         <ul className="followup__list">
-          {members.map((member) => {
+          {shown.slice(0, visible).map((member) => {
             const reminded = member.reminderSentOn;
             return (
               <li key={member.id} className="followup-row">
@@ -190,7 +310,7 @@ export function FollowUpSection({
                     className="button button--secondary"
                     onClick={() => setTarget(recordTargetFor(member))}
                   >
-                    {dict.members.recordConfession}
+                    {f.confessed}
                   </button>
                   <MemberActionsMenu
                     member={member}
@@ -205,9 +325,19 @@ export function FollowUpSection({
             );
           })}
         </ul>
-      ) : (
-        <p className="followup__empty">{f.empty}</p>
-      )}
+      ) : null}
+
+      {shown.length > visible ? (
+        <button
+          type="button"
+          className="followup__more"
+          onClick={() => setVisible((n) => n + PAGE_SIZE)}
+        >
+          {fill(f.showMore, { count: formatNumber(shown.length - visible, locale) })}
+        </button>
+      ) : null}
+
+      {!members.length ? <p className="followup__empty">{f.empty}</p> : null}
 
       {dueSoonCount > 0 || neverRecordedCount > 0 ? (
         <div className="followup__also">
