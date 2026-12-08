@@ -127,34 +127,56 @@ export function FollowUpSection({
                   {getInitials(member.name)}
                 </span>
 
+                {/* Who: the name, with the two facts a priest checks before
+                    reaching out — the number and the last visit — directly
+                    under it, so related things are read together. */}
                 <div className="followup-row__person">
                   <button type="button" onClick={() => setDrawerId(member.id)}>
                     {member.name}
                   </button>
-                  <span className="followup-row__phone" dir="ltr">
-                    {member.phone ?? ""}
-                  </span>
+                  <div className="followup-row__meta">
+                    {member.phone ? <span dir="ltr">{member.phone}</span> : null}
+                    <span>
+                      {fill(f.lastDate, {
+                        date: formatDate(
+                          member.lastConfessionDate,
+                          dateFormat,
+                          locale,
+                          dict.dates.noRecord,
+                        ),
+                      })}
+                    </span>
+                  </div>
                 </div>
 
-                <span className="overdue-chip">
-                  {fill(f.overdueBy, {
-                    days: formatPlural(member.daysOverdue, locale, dict.days),
-                  })}
-                </span>
+                {/* Status: how late, and — separately from the button that acts
+                    on it — whether a reminder has already gone out. */}
+                <div className="followup-row__status">
+                  <span className="overdue-chip">
+                    {fill(f.overdueBy, {
+                      days: formatPlural(member.daysOverdue, locale, dict.days),
+                    })}
+                  </span>
+                  {reminded ? (
+                    <span className="reminded-note">
+                      <span className="reminded-badge">
+                        <CheckIcon /> {f.reminded}
+                      </span>
+                      <small>{formatDate(reminded, dateFormat, locale)}</small>
+                    </span>
+                  ) : null}
+                </div>
 
                 <div className="followup-row__actions">
                   {member.reminderUrl ? (
                     <a
-                      className={`button button--small whatsapp-button${reminded ? " is-reminded" : ""}`}
+                      className={`button whatsapp-button${reminded ? " is-resend" : ""}`}
                       href={member.reminderUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => void markReminderSentAction(member.id)}
                     >
-                      <BellIcon /> {f.remindWhatsapp}
-                      {reminded ? (
-                        <small>{fill(f.remindedOn, { date: formatDate(reminded, dateFormat, locale) })}</small>
-                      ) : null}
+                      <BellIcon /> {reminded ? f.resend : f.remindWhatsapp}
                     </a>
                   ) : (
                     // No link means no usable number: say which, and where to fix it.
@@ -165,10 +187,10 @@ export function FollowUpSection({
                   )}
                   <button
                     type="button"
-                    className="button button--small button--secondary"
+                    className="button button--secondary"
                     onClick={() => setTarget(recordTargetFor(member))}
                   >
-                    <CheckIcon /> {dict.members.recordConfession}
+                    {dict.members.recordConfession}
                   </button>
                   <MemberActionsMenu
                     member={member}
