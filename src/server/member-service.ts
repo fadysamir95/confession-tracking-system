@@ -1,5 +1,9 @@
 import "server-only";
-import { AUDIT_ACTIONS, CAPABILITIES } from "@/lib/constants";
+import {
+  AUDIT_ACTIONS,
+  CAPABILITIES,
+  UNDO_CONFESSION_WINDOW_MINUTES,
+} from "@/lib/constants";
 import { addDays, isValidIsoDate } from "@/lib/dates";
 import type { MemberCreateInput, MemberUpdateInput } from "@/lib/validation";
 import { normalizeName, normalizePhone } from "@/lib/utils";
@@ -282,6 +286,76 @@ export async function recordConfession(
       data: {
         tenantId,
         action: AUDIT_ACTIONS.CONFESSION_RECORDED,
+        userId: context.user.id,
+        memberId,
+      },
+    });
+  });
+}
+
+/**
+ * Take back the confession date that was just recorded.
+ *
+ * Narrow on purpose. This exists for the slip of the thumb — the wrong person
+ * tapped, the wrong day picked — not for rewriting history, so it refuses unless
+ * the record is the member's *latest* and was created within
+ * `UNDO_CONFESSION_WINDOW_MINUTES`. Anything older is a correction to the
+ * attendance history and stays out of reach of a button.
+ *
+ * The member goes back to the previous record's date (or to none). The reminder
+ * marker and extension that recording cleared are not restored: they belonged to
+ * a period that no longer exists, and guessing them back would be worse than
+ * leaving the member plainly due.
+ */
+export async function undoConfession(
+  context: TenantContext,
+  memberId: string,
+  confessionDate: string,
+  now: Date = new Date(),
+): Promise<void> {
+  assertCapability(context, CAPABILITIES.MANAGE_MEMBERS, "CANNOT_RECORD");
+  const tenantId = context.tenant.id;
+
+  await withTenant(tenantId, async (db) => {
+    const member = await db.member.findUnique({
+      where: { tenantId_id: { tenantId, id: memberId } },
+      select: { archivedAt: true, lastConfessionDate: true },
+    });
+    if (!member || member.archivedAt) {
+      throw new DomainError("MEMBER_NOT_FOUND");
+    }
+
+    const record = await db.confessionRecord.findUnique({
+      where: {
+        tenantId_memberId_confessionDate: { tenantId, memberId, confessionDate },
+      },
+      select: { id: true, createdAt: true },
+    });
+    const windowMs = UNDO_CONFESSION_WINDOW_MINUTES * 60_000;
+    if (
+      !record ||
+      member.lastConfessionDate !== confessionDate ||
+      now.getTime() - record.createdAt.getTime() > windowMs
+    ) {
+      throw new DomainError("UNDO_UNAVAILABLE", {
+        minutes: UNDO_CONFESSION_WINDOW_MINUTES,
+      });
+    }
+
+    await db.confessionRecord.delete({ where: { id: record.id } });
+    const previous = await db.confessionRecord.findFirst({
+      where: { tenantId, memberId },
+      orderBy: { confessionDate: "desc" },
+      select: { confessionDate: true },
+    });
+    await db.member.update({
+      where: { tenantId_id: { tenantId, id: memberId } },
+      data: { lastConfessionDate: previous?.confessionDate ?? null },
+    });
+    await db.auditLog.create({
+      data: {
+        tenantId,
+        action: AUDIT_ACTIONS.CONFESSION_UNDONE,
         userId: context.user.id,
         memberId,
       },

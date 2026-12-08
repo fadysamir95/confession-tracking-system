@@ -1,5 +1,6 @@
 import { CheckIcon, PlusIcon, ShieldIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { AttendanceTrends } from "@/components/dashboard/attendance-trends";
 import { AttentionSection } from "@/components/dashboard/attention-section";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { DashboardShortcuts } from "@/components/dashboard/dashboard-shortcuts";
@@ -93,6 +94,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               {dict.dashboard.activityNote}
             </p>
           </section>
+
+          <AttendanceTrends trends={data.trends} locale={locale} dict={dict} />
 
           <section className="attention-section" aria-labelledby="attention-heading">
             <div className="section-heading">

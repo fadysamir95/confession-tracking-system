@@ -106,6 +106,8 @@ export const recordConfessionSchema = z.object({
     .refine(isValidIsoDate, codeMessage("invalidDate")),
 });
 
+export const undoConfessionSchema = recordConfessionSchema;
+
 export const memberIdSchema = z.string().cuid();
 
 export const extendMemberSchema = z.object({

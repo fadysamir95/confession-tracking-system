@@ -49,6 +49,7 @@ export const ERROR_CODES = [
   "FUTURE_DATE",
   "DUPLICATE_DATE",
   "DATE_OUT_OF_ORDER",
+  "UNDO_UNAVAILABLE",
 
   // Credentials and sessions.
   "INVALID_CREDENTIALS",
@@ -97,6 +98,7 @@ const CODE_TO_MESSAGE: Record<ErrorCode, ErrorFallback> = {
   FUTURE_DATE: "futureDate",
   DUPLICATE_DATE: "duplicateDate",
   DATE_OUT_OF_ORDER: "outOfOrder",
+  UNDO_UNAVAILABLE: "undoUnavailable",
 
   INVALID_CREDENTIALS: "invalidCredentials",
   PASSWORD_REQUIRED: "passwordRequired",

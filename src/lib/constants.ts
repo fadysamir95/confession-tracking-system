@@ -121,6 +121,9 @@ export type MemberStatus = (typeof STATUS)[keyof typeof STATUS];
  *
  * Shortest first, so a mistaken tap grants the least time rather than the most.
  */
+/** How long after recording a confession date it can still be taken back. */
+export const UNDO_CONFESSION_WINDOW_MINUTES = 10;
+
 export const EXTENSION_PRESETS = [7, 14, 30] as const;
 
 export const AUDIT_ACTIONS = {
@@ -129,6 +132,8 @@ export const AUDIT_ACTIONS = {
   /** A whole roster imported at once. One event for the batch, not one per person. */
   MEMBERS_IMPORTED: "MEMBERS_IMPORTED",
   CONFESSION_RECORDED: "CONFESSION_RECORDED",
+  /** A just-recorded confession date was taken back. Carries only the member id. */
+  CONFESSION_UNDONE: "CONFESSION_UNDONE",
   MEMBER_ARCHIVED: "MEMBER_ARCHIVED",
   MEMBER_RESTORED: "MEMBER_RESTORED",
   MEMBER_PERMANENTLY_DELETED: "MEMBER_PERMANENTLY_DELETED",

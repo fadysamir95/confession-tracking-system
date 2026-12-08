@@ -137,7 +137,9 @@ export async function resetDatabase(prisma: PrismaClient): Promise<void> {
       await tx.confessionRecord.deleteMany();
       await tx.member.deleteMany();
       await tx.tenantSettings.deleteMany();
-      await tx.tenantMembership.deleteMany();
+      // Not under RLS, so an unscoped delete would remove every tenant's memberships
+      // while another tenant's records still reference them.
+      await tx.tenantMembership.deleteMany({ where: { tenantId } });
       await tx.tenant.deleteMany();
     });
   }

@@ -6,13 +6,14 @@ import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatPlural, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
-import { CheckIcon } from "@/components/ui/icons";
+import { BellIcon, CheckIcon } from "@/components/ui/icons";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FollowUpActions } from "@/components/members/follow-up-actions";
 import {
   RecordConfessionDialog,
   type RecordTarget,
 } from "@/components/members/record-confession-dialog";
+import { markReminderSentAction } from "@/app/actions/member-actions";
 import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
 
@@ -67,6 +68,29 @@ export function AttentionSection({
   const showMessage = useDashboardFeedback();
   const { goToFilter } = useMemberFilter();
   const [recordTarget, setRecordTarget] = useState<RecordTarget | null>(null);
+  // Members opened in this session. The server marker arrives a moment later via
+  // revalidation, so without this a quick double-click would open one person twice.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+
+  // Only the overdue card gets the batch: the server withholds `reminderUrl` from
+  // everyone else. People already reminded are skipped; "remind again" stays a
+  // per-row choice.
+  const pending = members.filter(
+    (m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id),
+  );
+
+  /**
+   * One member per click, never a loop. Browsers only allow a new tab from a
+   * direct user gesture, so opening several at once would be blocked, and the
+   * priest should read each message before sending it anyway.
+   */
+  function remindNext() {
+    const next = pending[0];
+    if (!next?.reminderUrl) return;
+    window.open(next.reminderUrl, "_blank", "noopener,noreferrer");
+    setOpened((was) => new Set(was).add(next.id));
+    void markReminderSentAction(next.id);
+  }
 
   function targetFor(member: DashboardMember): RecordTarget {
     return {
@@ -98,6 +122,21 @@ export function AttentionSection({
             already had, discarding the search text, the sort, and the page the
             reader was on. Setting the shared filter and scrolling to it is the
             same result without the round trip. */}
+        <div className="attention-card__header-actions">
+        {status === "OVERDUE" && members.some((m) => m.reminderUrl) ? (
+          <button
+            type="button"
+            className="button button--small button--secondary"
+            onClick={remindNext}
+            disabled={pending.length === 0}
+            title={dict.dashboard.attention.bulkRemindTooltip}
+          >
+            <BellIcon />{" "}
+            {pending.length
+              ? fill(dict.dashboard.attention.bulkRemind, { count: pending.length })
+              : dict.dashboard.attention.bulkRemindDone}
+          </button>
+        ) : null}
         <button
           type="button"
           className="text-link text-link--button"
@@ -105,6 +144,7 @@ export function AttentionSection({
         >
           {dict.common.viewAll}
         </button>
+        </div>
       </div>
 
       {members.length ? (

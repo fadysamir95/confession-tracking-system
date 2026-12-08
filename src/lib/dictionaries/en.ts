@@ -258,10 +258,27 @@ const en = {
       empty: "No members found.",
     },
 
+    trends: {
+      title: "Attendance trends",
+      body: "Confessions recorded per month over the last 12 months.",
+      chartLabel: "Confessions recorded per month",
+      total: "Last 12 months",
+      average: "Monthly average",
+      recent: "Seen in the last 90 days",
+      lapsed: "Not seen for 90+ days",
+      lapsedBody: "Last recorded more than 90 days ago",
+      tableToggle: "View as table",
+      month: "Month",
+      count: "Confessions",
+      empty: "No confessions recorded in this period yet.",
+    },
     attention: {
       noConfessionDate: "No confession date",
       noAttendanceDate: "No attendance date",
       record: "Record",
+      bulkRemind: "Remind next ({count} left)",
+      bulkRemindTooltip: "Opens WhatsApp for the next member not yet reminded, one at a time",
+      bulkRemindDone: "Everyone here has been reminded",
       emptyOverdue: "Everyone is within their current confession interval.",
       emptyDueSoon: "No members are approaching their current limit.",
       emptyNeverRecorded: "Every active member has a recorded confession date.",
@@ -410,6 +427,8 @@ const en = {
 
     recordDialog: {
       success: "{name} was recorded successfully.",
+      undo: "Undo",
+      undoPending: "Undoing…",
       eyebrow: "Attendance update",
       title: "Record confession for {name}?",
       body: "Only the date is saved. No confession details are requested.",
@@ -697,6 +716,7 @@ const en = {
       MEMBER_UPDATED: "Member updated",
       MEMBERS_IMPORTED: "Roster imported",
       CONFESSION_RECORDED: "Confession date recorded",
+      CONFESSION_UNDONE: "Confession date taken back",
       MEMBER_ARCHIVED: "Member archived",
       MEMBER_RESTORED: "Member restored",
       MEMBER_PERMANENTLY_DELETED: "Member permanently deleted",
@@ -726,6 +746,7 @@ const en = {
    */
   success: {
     recorded: "Confession recorded.",
+    confessionUndone: "Confession taken back.",
     archived: "Member archived.",
     restored: "Member restored.",
     extended: "Duration extended by {days} days. They will be due again then.",
@@ -760,6 +781,8 @@ const en = {
     memberNotFound: "Member not found.",
     activeMemberNotFound: "Active member not found.",
     archivedMemberNotFound: "Archived member not found.",
+    undoUnavailable:
+      "This confession can no longer be taken back. Only the latest one, within {minutes} minutes of recording.",
     duplicateDate: "A confession is already recorded for this date.",
     outOfOrder:
       "The new date cannot be earlier than the latest recorded confession.",
@@ -769,6 +792,7 @@ const en = {
     archiveMember: "Unable to archive member. Please try again.",
     extendMember: "Unable to extend the duration. Please try again.",
     undoExtension: "Unable to take back the extension. Please try again.",
+    undoConfession: "Unable to take back the confession. Please try again.",
     restoreMember: "Unable to restore member. Please try again.",
     deleteMember: "Unable to permanently delete member. Please try again.",
     invalidCredentials:

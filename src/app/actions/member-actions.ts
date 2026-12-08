@@ -14,6 +14,7 @@ import {
   memberIdSchema,
   memberUpdateSchema,
   recordConfessionSchema,
+  undoConfessionSchema,
 } from "@/lib/validation";
 import { requireCapability } from "@/server/auth";
 import {
@@ -24,6 +25,7 @@ import {
   permanentlyDeleteMember,
   recordConfession,
   restoreMember,
+  undoConfession,
   undoExtension,
   updateMember,
 } from "@/server/member-service";
@@ -116,6 +118,25 @@ export async function recordConfessionAction(input: {
     return confirmationState("recorded");
   } catch (error) {
     return failureState(error, "recordConfession");
+  }
+}
+
+export async function undoConfessionAction(input: {
+  memberId: string;
+  confessionDate: string;
+}): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = undoConfessionSchema.safeParse(input);
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    await undoConfession(context, parsed.data.memberId, parsed.data.confessionDate);
+    refreshMemberViews();
+    return confirmationState("confessionUndone");
+  } catch (error) {
+    return failureState(error, "undoConfession");
   }
 }
 

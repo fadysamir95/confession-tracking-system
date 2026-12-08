@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { recordConfessionAction } from "@/app/actions/member-actions";
+import { recordConfessionAction, undoConfessionAction } from "@/app/actions/member-actions";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, type Locale } from "@/lib/i18n";
-import { CloseIcon } from "@/components/ui/icons";
+import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 
 /**
  * Who is about to be recorded, and the calendar to record them against.
@@ -44,6 +44,35 @@ export function RecordConfessionDialog({
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  // The just-recorded confession, offered back for a short while. Held here
+  // rather than in the parents so all three screens that open this dialog get
+  // the same undo without each wiring it up.
+  const [undoable, setUndoable] = useState<{
+    memberId: string;
+    date: string;
+    message: string;
+  } | null>(null);
+  const [undoing, startUndo] = useTransition();
+
+  useEffect(() => {
+    if (!undoable) return;
+    const timeout = window.setTimeout(
+      () => setUndoable(null),
+      10_000,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [undoable]);
+
+  function handleUndo() {
+    if (!undoable) return;
+    const { memberId, date: recordedDate } = undoable;
+    startUndo(async () => {
+      const result = await undoConfessionAction({ memberId, confessionDate: recordedDate });
+      router.refresh();
+      setUndoable(null);
+      onRecorded(result.message);
+    });
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -79,7 +108,11 @@ export function RecordConfessionDialog({
       }
 
       router.refresh();
-      onRecorded(fill(dict.members.recordDialog.success, { name: target.name }));
+      setUndoable({
+        memberId: target.id,
+        date,
+        message: fill(dict.members.recordDialog.success, { name: target.name }),
+      });
       closeDialog();
     });
   }
@@ -87,6 +120,7 @@ export function RecordConfessionDialog({
   const alreadyRecorded = target?.lastConfessionDate === date;
 
   return (
+    <>
     <dialog
       ref={dialogRef}
       className="confirm-dialog"
@@ -186,5 +220,19 @@ export function RecordConfessionDialog({
         </form>
       ) : null}
     </dialog>
+    {undoable ? (
+      <div className="action-toast" role="status">
+        <CheckIcon /> {undoable.message}
+        <button
+          type="button"
+          className="action-toast__undo"
+          onClick={handleUndo}
+          disabled={undoing}
+        >
+          {undoing ? dict.members.recordDialog.undoPending : dict.members.recordDialog.undo}
+        </button>
+      </div>
+    ) : null}
+    </>
   );
 }

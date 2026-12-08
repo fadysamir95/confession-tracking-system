@@ -1,5 +1,6 @@
 import "server-only";
 import { CAPABILITIES, STATUS, type MemberStatus } from "@/lib/constants";
+import { monthlyTrend, recencySplit, trendStart, type MonthlyCount } from "@/lib/attendance-stats";
 import { getTodayInTimeZone, startOfMonth, startOfWeek } from "@/lib/dates";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { toMemberListItem } from "@/lib/member-domain";
@@ -61,6 +62,11 @@ export interface DashboardData {
     confessionsThisMonth: number;
     confessionsThisWeek: number;
   };
+  trends: {
+    months: MonthlyCount[];
+    recent: number;
+    lapsed: number;
+  };
   attention: {
     overdue: DashboardMember[];
     dueSoon: DashboardMember[];
@@ -119,10 +125,10 @@ export async function getDashboardData(): Promise<DashboardData> {
   const monthStart = startOfMonth(today);
   const weekStart = startOfWeek(today);
 
-  const { sourceMembers, periodRecords, recentRecords } = await withTenant(
+  const { sourceMembers, periodRecords, recentRecords, trendRecords } = await withTenant(
     tenantId,
     async (db) => {
-      const [members, period, recent] = await Promise.all([
+      const [members, period, recent, trend] = await Promise.all([
         db.member.findMany({
           where: { tenantId, archivedAt: null },
           select: memberSelect,
@@ -146,8 +152,21 @@ export async function getDashboardData(): Promise<DashboardData> {
             member: { select: { name: true } },
           },
         }),
+        db.confessionRecord.findMany({
+          where: {
+            tenantId,
+            confessionDate: { gte: trendStart(today) },
+            member: { archivedAt: null },
+          },
+          select: { confessionDate: true },
+        }),
       ]);
-      return { sourceMembers: members, periodRecords: period, recentRecords: recent };
+      return {
+        sourceMembers: members,
+        periodRecords: period,
+        recentRecords: recent,
+        trendRecords: trend,
+      };
     },
   );
 
@@ -187,6 +206,16 @@ export async function getDashboardData(): Promise<DashboardData> {
       confessionsThisWeek: periodRecords.filter(
         (record) => record.confessionDate >= weekStart,
       ).length,
+    },
+    trends: {
+      months: monthlyTrend(
+        trendRecords.map((record) => record.confessionDate),
+        today,
+      ),
+      ...recencySplit(
+        members.map((member) => member.lastConfessionDate),
+        today,
+      ),
     },
     attention: {
       overdue: byStatus(STATUS.OVERDUE).slice(0, 6),
