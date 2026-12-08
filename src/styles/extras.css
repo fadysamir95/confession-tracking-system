@@ -57,3 +57,13 @@
   .attention-card__header-actions { width: 100%; justify-content: space-between; }
   .trends-card__summary { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* The two-factor QR code: always black on white, whatever the theme, so
+   authenticator apps can read it. */
+.qr-code {
+  display: block;
+  width: 192px;
+  height: 192px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

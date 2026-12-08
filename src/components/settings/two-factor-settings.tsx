@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/two-factor-actions";
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
 import type { Dictionary } from "@/lib/dictionaries/en";
+import { QrCode } from "@/components/settings/qr-code";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 /**
@@ -82,6 +83,7 @@ export function TwoFactorSettings({
               </div>
             ) : null}
             <p>{t.step1}</p>
+            {setup.uri ? <QrCode value={setup.uri} label={t.qrLabel} /> : null}
             <p dir="ltr">
               <code className="two-factor__secret">{setup.secret}</code>
             </p>
