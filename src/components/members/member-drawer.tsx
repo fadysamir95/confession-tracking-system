@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { getMemberDetailsAction } from "@/app/actions/auth-actions";
 import { archiveMemberAction } from "@/app/actions/member-actions";
-import { formatDate } from "@/lib/dates";
+import { differenceInCalendarDays, formatDate } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { MemberDetails } from "@/lib/member-view-types";
@@ -217,13 +217,19 @@ export function MemberDrawer({
                   <strong>
                     {details.daysRemaining === null
                       ? dict.common.none
-                      : fill(dict.phrases.overdue, {
-                          days: formatPlural(
-                            Math.abs(details.daysRemaining),
-                            locale,
-                            dict.days,
-                          ),
-                        })}
+                      : fill(
+                          // Negative means past the limit. This used to say
+                          // "over the limit" for every member with a number,
+                          // including the ones with weeks to spare.
+                          details.daysRemaining < 0 ? dict.phrases.overdue : dict.phrases.remaining,
+                          {
+                            days: formatPlural(
+                              Math.abs(details.daysRemaining),
+                              locale,
+                              dict.days,
+                            ),
+                          },
+                        )}
                   </strong>
                 </div>
                 {details.administrativeNote ? (
@@ -244,17 +250,40 @@ export function MemberDrawer({
                   </span>
                 </div>
                 {details.history.length ? (
-                  <ol className="history-list">
-                    {details.history.map((record) => (
-                      <li key={record.id}>
-                        {formatDate(
-                          record.confessionDate,
-                          details.dateFormat,
-                          locale,
-                          dict.dates.noRecord,
-                        )}
-                      </li>
-                    ))}
+                  <ol className="timeline">
+                    {details.history.map((record, index) => {
+                      // Newest first, so the one after it in the list is the
+                      // one before it in time. The gap is plain subtraction of
+                      // two dates already on screen, not a new rule.
+                      const previous = details.history[index + 1];
+                      return (
+                        <li key={record.id} className={index === 0 ? "is-latest" : undefined}>
+                          <strong>
+                            {formatDate(
+                              record.confessionDate,
+                              details.dateFormat,
+                              locale,
+                              dict.dates.noRecord,
+                            )}
+                          </strong>
+                          {index === 0 ? <em>{d.timelineLatest}</em> : null}
+                          <small>
+                            {previous
+                              ? fill(d.timelineGap, {
+                                  days: formatPlural(
+                                    differenceInCalendarDays(
+                                      record.confessionDate,
+                                      previous.confessionDate,
+                                    ),
+                                    locale,
+                                    dict.days,
+                                  ),
+                                })
+                              : d.timelineFirst}
+                          </small>
+                        </li>
+                      );
+                    })}
                   </ol>
                 ) : (
                   <div className="form-alert">{d.historyEmpty}</div>

@@ -910,3 +910,172 @@ kbd {
   }
 }
 
+
+/* ---------------------------------------------------------------------------
+   Roster redesign: the person, the status, and one clear thing to do
+   --------------------------------------------------------------------------- */
+
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 170px;
+}
+
+.person-cell > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.members-table .member-name-button {
+  display: inline;
+  max-width: 220px;
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.members-table .member-name-button:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.person-cell .phone-link,
+.person-cell .muted-value {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.members-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+/* The leading edge carries the urgency, so a long column of rows can be scanned
+   for red without reading any of it. Logical, so it sits on the right in Arabic. */
+.members-table td:first-child {
+  border-inline-start: 3px solid transparent;
+}
+
+.members-table tbody tr.is-overdue td:first-child {
+  border-inline-start-color: var(--danger);
+}
+
+.members-table td {
+  border-bottom-color: #eef2f0;
+}
+
+.members-table .due-description {
+  max-width: 150px;
+  margin-top: 5px;
+  white-space: normal;
+  font-size: 0.64rem;
+}
+
+.members-table tr.is-overdue .due-description,
+.members-table tr.is-overdue .elapsed-value {
+  color: var(--danger);
+  font-weight: 680;
+}
+
+.row-actions {
+  gap: 8px;
+}
+
+.register-button {
+  white-space: nowrap;
+  font-weight: 720;
+  box-shadow: 0 1px 2px rgb(23 107 93 / 25%);
+}
+
+.members-result-summary__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* The menu that replaced the row of icons. Fixed, because the table scrolls
+   sideways on a narrow screen and would clip an absolutely placed panel. */
+.actions-menu__trigger {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.actions-menu__panel {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  min-width: 230px;
+  max-width: calc(100vw - 16px);
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.actions-menu__panel > button,
+.actions-menu__panel > a {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actions-menu__panel > button:hover,
+.actions-menu__panel > a:hover,
+.actions-menu__panel > button:focus-visible,
+.actions-menu__panel > a:focus-visible {
+  background: var(--surface-strong);
+  outline: none;
+}
+
+.actions-menu__panel small {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 500;
+}
+
+.actions-menu__panel hr {
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .member-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .member-card__actions .register-button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .member-card__actions .actions-menu__trigger {
+    width: 44px;
+    height: 44px;
+  }
+}

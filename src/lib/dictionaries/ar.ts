@@ -411,6 +411,11 @@ const ar: Dictionary = {
     whatsappLabel: "فتح واتساب لـ {name} بدون رسالة",
     whatsappTooltip: "فتح واتساب بدون رسالة",
     recordConfession: "تسجيل اعتراف",
+    moreActions: "المزيد",
+    moreActionsLabel: "المزيد من الإجراءات لـ {name}",
+    viewDetails: "عرض التفاصيل والسجل",
+    editMember: "تعديل البيانات",
+    extendBy: "تمديد {days}",
     emptyTitleQuery: "لا توجد نتائج",
     emptyTitleNoQuery: "لا يوجد أشخاص في هذا العرض",
     emptyBodyQuery: "جرّب اسمًا أو رقم هاتف آخر، أو امسح عوامل التصفية الحالية.",
@@ -446,6 +451,9 @@ const ar: Dictionary = {
       archiveWarning: "الأرشفة تزيل هذا الشخص من اللوحة دون حذف بياناته.",
       archive: "أرشفة الشخص",
       archivePending: "جارٍ الأرشفة…",
+      timelineLatest: "الأحدث",
+      timelineGap: "بعد {days} من الاعتراف السابق",
+      timelineFirst: "أول تسجيل",
     },
 
     recordDialog: {

@@ -23,11 +23,10 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
-  EditIcon,
   SearchIcon,
 } from "@/components/ui/icons";
 import { MemberDrawer } from "@/components/members/member-drawer";
-import { FollowUpActions } from "@/components/members/follow-up-actions";
+import { MemberActionsMenu } from "@/components/members/member-actions-menu";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
 import {
   RecordConfessionDialog,
@@ -261,7 +260,22 @@ export function MemberExplorer({
                 })
               : formatPlural(visibleMembers.length, locale, dict.nouns.member)}
           </span>
-          <span>{pageLabel}</span>
+          <span className="members-result-summary__end">
+            {query || filter !== "ALL" ? (
+              <button
+                type="button"
+                className="text-link text-link--button"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("ALL");
+                  resetToFirstPage();
+                }}
+              >
+                {m.clearAll}
+              </button>
+            ) : null}
+            <span>{pageLabel}</span>
+          </span>
         </div>
 
         {pageMembers.length ? (
@@ -271,12 +285,11 @@ export function MemberExplorer({
                 <thead>
                   <tr>
                     <th>{m.columns.name}</th>
-                    <th>{m.columns.phone}</th>
-                    <th>{m.columns.last}</th>
-                    <th>{m.columns.since}</th>
-                    <th>{m.columns.limit}</th>
-                    <th>{m.columns.nextDue}</th>
                     <th>{m.columns.status}</th>
+                    <th>{m.columns.last}</th>
+                    <th>{m.columns.limit}</th>
+                    <th>{m.columns.since}</th>
+                    <th>{m.columns.nextDue}</th>
                     <th>
                       <span className="visually-hidden">{m.columns.actions}</span>
                     </th>
@@ -284,30 +297,47 @@ export function MemberExplorer({
                 </thead>
                 <tbody>
                   {pageMembers.map((member) => (
+                    // The whole row opens the details, as a convenience for a
+                    // mouse; the name inside is a real button, so the keyboard
+                    // and screen readers have their own way in. A click that
+                    // lands on a link or button is theirs, not the row's.
                     <tr
                       key={member.id}
-                      className={member.status === "OVERDUE" ? "is-overdue" : ""}
+                      className={`is-clickable${member.status === "OVERDUE" ? " is-overdue" : ""}`}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("a, button")) return;
+                        setDrawerMemberId(member.id);
+                      }}
                     >
                       <td>
-                        <button
-                          className="member-name-button"
-                          type="button"
-                          onClick={() => setDrawerMemberId(member.id)}
-                        >
+                        <div className="person-cell">
                           <span className="avatar avatar--small" aria-hidden="true">
                             {getInitials(member.name)}
                           </span>
-                          <span>{member.name}</span>
-                        </button>
+                          <div>
+                            <button
+                              className="member-name-button"
+                              type="button"
+                              onClick={() => setDrawerMemberId(member.id)}
+                              title={m.viewDetails}
+                            >
+                              {member.name}
+                            </button>
+                            {member.phone ? (
+                              <a className="phone-link" href={`tel:${member.phone}`}>
+                                {member.phone}
+                              </a>
+                            ) : (
+                              <span className="muted-value">{m.noPhone}</span>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td>
-                        {member.phone ? (
-                          <a className="phone-link" href={`tel:${member.phone}`}>
-                            {member.phone}
-                          </a>
-                        ) : (
-                          <span className="muted-value">{m.noPhone}</span>
-                        )}
+                        <StatusBadge status={member.status} dict={dict} />
+                        <small className="due-description">
+                          {dueDescription(member, locale, dict)}
+                        </small>
                       </td>
                       <td>
                         {formatDate(
@@ -318,6 +348,12 @@ export function MemberExplorer({
                         )}
                       </td>
                       <td>
+                        <span className="limit-value">
+                          {formatPlural(member.effectiveIntervalDays, locale, dict.days)}
+                        </span>
+                        {member.hasCustomInterval ? <small>{m.custom}</small> : null}
+                      </td>
+                      <td className="elapsed-value">
                         {member.daysSinceLastConfession === null
                           ? dict.common.none
                           : formatPlural(
@@ -325,12 +361,6 @@ export function MemberExplorer({
                               locale,
                               dict.days,
                             )}
-                      </td>
-                      <td>
-                        <span className="limit-value">
-                          {formatPlural(member.effectiveIntervalDays, locale, dict.days)}
-                        </span>
-                        {member.hasCustomInterval ? <small>{m.custom}</small> : null}
                       </td>
                       <td>
                         {formatDate(
@@ -341,46 +371,24 @@ export function MemberExplorer({
                         )}
                       </td>
                       <td>
-                        <StatusBadge status={member.status} dict={dict} />
-                        <small className="due-description">
-                          {dueDescription(member, locale, dict)}
-                        </small>
-                      </td>
-                      <td>
                         <div className="row-actions">
-                          {/* The reminder states how many days late the member
-                              is, so it is only offered to someone who is late;
-                              the bare chat link is for everyone else, and for
-                              them too when the priest would rather write it.
-                              Both, plus the extension, are decided in one place
-                              and arrive already filtered — the server has
-                              already refused the reminder to a member within
-                              their limit, so the row carries nothing it should
-                              not. See `shouldOfferReminder`. */}
-                          <FollowUpActions
-                            member={member}
-                            dateFormat={dateFormat}
-                            locale={locale}
-                            dict={dict}
-                          />
                           <button
-                            className="icon-button"
-                            type="button"
-                            onClick={() => setDrawerMemberId(member.id)}
-                            title={m.viewTooltip}
-                            aria-label={fill(m.viewLabel, { name: member.name })}
-                          >
-                            <EditIcon />
-                          </button>
-                          <button
-                            className="button button--small button--primary"
+                            className="button button--small button--primary register-button"
                             type="button"
                             onClick={() =>
                               setRecordTargetState(recordTarget(member, today, dateFormat))
                             }
                           >
-                            <CheckIcon /> {m.record}
+                            <CheckIcon /> {m.recordConfession}
                           </button>
+                          <MemberActionsMenu
+                            member={member}
+                            onOpenDetails={() => setDrawerMemberId(member.id)}
+                            onMessage={setToast}
+                            dateFormat={dateFormat}
+                            locale={locale}
+                            dict={dict}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -442,17 +450,8 @@ export function MemberExplorer({
                     </div>
                   </div>
                   <div className="member-card__actions">
-                    {/* The mobile card. Same component as the table row, sized up
-                        — see the note there for why the rules live in one place. */}
-                    <FollowUpActions
-                      member={member}
-                      variant="button"
-                      dateFormat={dateFormat}
-                      locale={locale}
-                      dict={dict}
-                    />
                     <button
-                      className="button button--primary"
+                      className="button button--primary register-button"
                       type="button"
                       onClick={() =>
                         setRecordTargetState(recordTarget(member, today, dateFormat))
@@ -460,6 +459,14 @@ export function MemberExplorer({
                     >
                       <CheckIcon /> {m.recordConfession}
                     </button>
+                    <MemberActionsMenu
+                      member={member}
+                      onOpenDetails={() => setDrawerMemberId(member.id)}
+                      onMessage={setToast}
+                      dateFormat={dateFormat}
+                      locale={locale}
+                      dict={dict}
+                    />
                   </div>
                 </article>
               ))}

@@ -396,6 +396,11 @@ const en = {
     whatsappLabel: "Open WhatsApp for {name} with no message",
     whatsappTooltip: "Open WhatsApp with no message",
     recordConfession: "Record confession",
+    moreActions: "More actions",
+    moreActionsLabel: "More actions for {name}",
+    viewDetails: "View details and history",
+    editMember: "Edit member",
+    extendBy: "Extend by {days}",
     emptyTitleQuery: "No members found",
     emptyTitleNoQuery: "No members in this view",
     emptyBodyQuery:
@@ -434,6 +439,9 @@ const en = {
         "Archiving removes this member from the dashboard without deleting their data.",
       archive: "Archive member",
       archivePending: "Archiving…",
+      timelineLatest: "Latest",
+      timelineGap: "{days} after the previous one",
+      timelineFirst: "First recorded",
     },
 
     recordDialog: {

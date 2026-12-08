@@ -475,3 +475,85 @@ dialog::backdrop {
   flex: 0 0 18px;
 }
 
+
+/* The register action is the reason the drawer is open, so it takes the full
+   width and the secondary action sits quietly beneath it. */
+.drawer-actions .button--primary {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  font-weight: 720;
+}
+
+/* Confession history as a timeline: newest at the top, each dot joined to the
+   one before it, with the gap between the two written out. */
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-inline-start: 28px;
+  padding-bottom: 20px;
+}
+
+.timeline li::before {
+  position: absolute;
+  inset-inline-start: 3px;
+  top: 0.25em;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #77aa9f;
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+.timeline li::after {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 1.6em;
+  bottom: -0.2em;
+  width: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li:last-child::after {
+  display: none;
+}
+
+.timeline li.is-latest::before {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.timeline strong {
+  font-size: 0.82rem;
+}
+
+.timeline em {
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.timeline small {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
