@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, type Locale } from "@/lib/i18n";
+import { useScrollToTopOnPage } from "@/components/ui/use-scroll-to-top-on-page";
 import type { DashboardMember } from "@/lib/member-view-types";
 import {
   DEFAULT_PAGE_SIZE,
+  PAGE_SIZES,
   PageSizeSelect,
 } from "@/components/ui/page-size-select";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
@@ -122,6 +124,7 @@ export function FollowUpSection({
   const [query, setQuery] = useState("");
   const [duration, setDuration] = useState("");
   const [sort, setSort] = useState<FollowUpSort>("overdueDesc");
+  const sectionRef = useRef<HTMLElement>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const f = dict.dashboard.followUp;
@@ -143,6 +146,7 @@ export function FollowUpSection({
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );
+  useScrollToTopOnPage(currentPage, sectionRef);
   const filtering =
     query.trim() !== "" || duration !== "" || sort !== "overdueDesc";
 
@@ -171,7 +175,11 @@ export function FollowUpSection({
   }
 
   return (
-    <section className="followup" aria-labelledby="followup-heading">
+    <section
+      ref={sectionRef}
+      className="followup"
+      aria-labelledby="followup-heading"
+    >
       <div className="followup__header">
         <div>
           <h2 id="followup-heading">
@@ -277,7 +285,7 @@ export function FollowUpSection({
               </tr>
             </thead>
             <tbody>
-              {pageMembers.map((member) => {
+              {pageMembers.map((member, index) => {
                 return (
                   // The whole row opens the details, as in the people table; a
                   // click on a link, button or menu item is theirs, not the row's.
@@ -295,6 +303,7 @@ export function FollowUpSection({
                     }}
                   >
                     <MemberCoreCells
+                      rowNumber={(currentPage - 1) * pageSize + index + 1}
                       member={member}
                       onOpen={() => setDrawerId(member.id)}
                       dateFormat={dateFormat}
@@ -335,7 +344,7 @@ export function FollowUpSection({
         </div>
       ) : null}
 
-      {shown.length > DEFAULT_PAGE_SIZE ? (
+      {shown.length > PAGE_SIZES[0] ? (
         <div className="pagination">
           <PageSizeSelect
             value={pageSize}

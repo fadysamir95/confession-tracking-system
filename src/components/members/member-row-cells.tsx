@@ -1,6 +1,6 @@
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, formatPlural, type Locale } from "@/lib/i18n";
+import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
 import { getInitials } from "@/lib/utils";
 import { CheckIcon, ClockIcon } from "@/components/ui/icons";
@@ -37,6 +37,10 @@ export function MemberCoreHead({ dict }: { dict: Dictionary }) {
   const c = dict.members.columns;
   return (
     <>
+      <th className="row-number">
+        <span aria-hidden="true">#</span>
+        <span className="visually-hidden">{c.number}</span>
+      </th>
       <th>{c.name}</th>
       <th>{c.status}</th>
       <th>{c.last}</th>
@@ -48,12 +52,15 @@ export function MemberCoreHead({ dict }: { dict: Dictionary }) {
 }
 
 export function MemberCoreCells({
+  rowNumber,
   member,
   onOpen,
   dateFormat,
   locale,
   dict,
 }: {
+  /** Position in the whole list, not just on this page. */
+  rowNumber: number;
   member: DashboardMember;
   onOpen: () => void;
   dateFormat: SupportedDateFormat;
@@ -63,6 +70,7 @@ export function MemberCoreCells({
   const m = dict.members;
   return (
     <>
+      <td className="row-number">{formatNumber(rowNumber, locale)}</td>
       <td>
         <div className="person-cell">
           <span className="avatar avatar--small" aria-hidden="true">

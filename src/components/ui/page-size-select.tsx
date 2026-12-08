@@ -3,9 +3,9 @@
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { formatNumber, type Locale } from "@/lib/i18n";
 
-/** How many rows a table may show at once. The most is 50, the default 10. */
+/** How many rows a table may show at once. The most is 50, which is also the default. */
 export const PAGE_SIZES = [10, 20, 30, 50] as const;
-export const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_PAGE_SIZE = 50;
 
 /** The "rows per page" choice shown beside a table's pager. */
 export function PageSizeSelect({

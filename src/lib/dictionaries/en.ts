@@ -418,6 +418,7 @@ const en = {
     },
 
     columns: {
+      number: "Number",
       name: "Name",
       phone: "Phone",
       last: "Last confession",

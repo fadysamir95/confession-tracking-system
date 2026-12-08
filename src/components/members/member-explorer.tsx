@@ -47,6 +47,7 @@ import {
 } from "@/components/members/record-confession-dialog";
 import type { MemberFilter } from "@/lib/member-filters";
 import { scrollIntoView } from "@/lib/scroll";
+import { useScrollToTopOnPage } from "@/components/ui/use-scroll-to-top-on-page";
 import { OPEN_ADD_MEMBER, OPEN_EDIT_MEMBER } from "@/lib/ui-events";
 
 function recordTarget(
@@ -94,6 +95,7 @@ export function MemberExplorer({
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const m = dict.members;
 
   /* The current page, remembered together with the filter it belongs to.
@@ -192,6 +194,8 @@ export function MemberExplorer({
         administrativeNote: editingMember.administrativeNote ?? null,
       }
     : undefined;
+  useScrollToTopOnPage(currentPage, sectionRef);
+
   const pageLabel = fill(m.pageOf, {
     current: formatNumber(currentPage, locale),
     total: formatNumber(pageCount, locale),
@@ -199,6 +203,7 @@ export function MemberExplorer({
 
   return (
     <section
+      ref={sectionRef}
       className="members-section"
       id="members"
       aria-labelledby="members-heading"
@@ -347,7 +352,7 @@ export function MemberExplorer({
                   </tr>
                 </thead>
                 <tbody>
-                  {pageMembers.map((member) => (
+                  {pageMembers.map((member, index) => (
                     // The whole row opens the details, as a convenience for a
                     // mouse; the name inside is a real button, so the keyboard
                     // and screen readers have their own way in. A click that
@@ -366,6 +371,7 @@ export function MemberExplorer({
                       }}
                     >
                       <MemberCoreCells
+                        rowNumber={(currentPage - 1) * pageSize + index + 1}
                         member={member}
                         onOpen={() => setDrawerMemberId(member.id)}
                         dateFormat={dateFormat}

@@ -444,6 +444,7 @@ const ar: Dictionary = {
     },
 
     columns: {
+      number: "التسلسل",
       name: "الاسم",
       phone: "الهاتف",
       last: "آخر اعتراف",

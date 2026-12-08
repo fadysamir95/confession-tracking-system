@@ -3,7 +3,8 @@
    sticky chrome, so a small offset is enough to keep the heading off the very
    top edge; the mobile override below raises it to clear the sticky header. */
 
-.members-section {
+.members-section,
+.followup {
   scroll-margin-top: 20px;
 }
 
@@ -834,7 +835,8 @@ kbd {
   /* The header above is pinned to the top of the viewport from here down, so a
      scroll that stops 20px from the top would deliver the roster's heading
      underneath it. Clears the 64px header and leaves a little air. */
-  .members-section {
+  .members-section,
+  .followup {
     scroll-margin-top: 78px;
   }
 
@@ -1181,4 +1183,14 @@ kbd {
 .members-table td.next-due--due_soon {
   color: var(--warning);
   font-weight: 700;
+}
+
+/* The running number at the start of each row. */
+.members-table th.row-number,
+.members-table td.row-number {
+  width: 1%;
+  padding-inline-end: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }

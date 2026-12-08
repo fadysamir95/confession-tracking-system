@@ -185,7 +185,7 @@ async function main() {
           else if (bucket < 0.5) daysSince = Math.max(0, interval - random.int(0, 6));
           else daysSince = random.int(0, Math.max(0, interval - 8));
 
-          const id = `demo${String(members.length + 1).padStart(5, "0")}${random.int(100000, 999999)}`;
+          const id = `cdemo${String(members.length + 1).padStart(5, "0")}${random.int(100000, 999999)}`;
           const lastConfessionDate = daysSince === null ? null : addDays(today, -daysSince);
 
           if (lastConfessionDate) {
