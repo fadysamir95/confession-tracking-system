@@ -122,7 +122,9 @@ export function MemberCoreCells({
           {formatPlural(member.effectiveIntervalDays, locale, dict.days)}
         </span>
       </td>
-      <td>
+      {/* The next date takes the colour of the status, so a glance down the
+          column shows who is already past it and who is about to be. */}
+      <td className={`next-due next-due--${member.status.toLowerCase()}`}>
         {formatDate(
           member.nextDueDate,
           dateFormat,

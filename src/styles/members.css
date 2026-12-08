@@ -1204,3 +1204,13 @@ kbd {
   padding-block: 5px;
   font-size: 0.74rem;
 }
+
+.members-table td.next-due--overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.members-table td.next-due--due_soon {
+  color: var(--warning);
+  font-weight: 700;
+}
