@@ -116,7 +116,6 @@ export async function importMembersAction(rows: unknown): Promise<ImportActionRe
     const outcome = await importMembers(context, candidates);
 
     revalidatePath("/");
-    revalidatePath("/members");
     revalidatePath("/settings/archived");
     revalidatePath("/settings");
 

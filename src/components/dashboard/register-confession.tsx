@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import { createMemberInlineAction } from "@/app/actions/member-actions";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, formatPlural, type Locale } from "@/lib/i18n";
+import { fill, type Locale } from "@/lib/i18n";
 import { searchMembers } from "@/lib/member-filters";
 import type { DashboardMember } from "@/lib/member-view-types";
 import { getInitials } from "@/lib/utils";
-import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
+import {
+  CheckIcon,
+  CloseIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@/components/ui/icons";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   RecordConfessionDialog,
@@ -53,6 +58,8 @@ export function RegisterConfession({
   const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The highlighted result: arrows move it, Enter chooses it, hovering sets it.
+  const [active, setActive] = useState(0);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
@@ -70,7 +77,9 @@ export function RegisterConfession({
         .sort(
           (a, b) =>
             b.daysOverdue - a.daysOverdue ||
-            (a.lastConfessionDate ?? "").localeCompare(b.lastConfessionDate ?? ""),
+            (a.lastConfessionDate ?? "").localeCompare(
+              b.lastConfessionDate ?? "",
+            ),
         )
         .slice(0, RESULT_LIMIT);
     }
@@ -83,6 +92,7 @@ export function RegisterConfession({
 
   function openPicker() {
     setQuery("");
+    setActive(0);
     setAdding(false);
     setError("");
     setOpen(true);
@@ -144,7 +154,11 @@ export function RegisterConfession({
 
   return (
     <>
-      <button type="button" className="button button--primary register-primary" onClick={openPicker}>
+      <button
+        type="button"
+        className="button button--primary register-primary"
+        onClick={openPicker}
+      >
         <CheckIcon /> {r.button}
       </button>
 
@@ -163,7 +177,12 @@ export function RegisterConfession({
             <h2 id="register-title">{r.title}</h2>
             <p>{r.body}</p>
           </div>
-          <button className="icon-button" type="button" onClick={closePicker} aria-label={r.close}>
+          <button
+            className="icon-button"
+            type="button"
+            onClick={closePicker}
+            aria-label={r.close}
+          >
             <CloseIcon />
           </button>
         </div>
@@ -207,7 +226,11 @@ export function RegisterConfession({
               >
                 {r.back}
               </button>
-              <button type="submit" className="button button--primary" disabled={creating}>
+              <button
+                type="submit"
+                className="button button--primary"
+                disabled={creating}
+              >
                 {creating ? r.creating : r.create}
               </button>
             </div>
@@ -220,41 +243,67 @@ export function RegisterConfession({
                 ref={searchRef}
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActive(0);
+                }}
                 onKeyDown={(event) => {
-                  // Enter takes the first person listed: type, press Enter, confirm.
-                  if (event.key === "Enter" && results[0]) {
+                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                     event.preventDefault();
-                    choose(results[0]);
+                    const step = event.key === "ArrowDown" ? 1 : -1;
+                    setActive((i) =>
+                      Math.min(Math.max(i + step, 0), results.length - 1),
+                    );
+                  }
+                  // Enter takes the highlighted person (the first, until moved):
+                  // type, press Enter, confirm.
+                  if (event.key === "Enter" && results[active]) {
+                    event.preventDefault();
+                    choose(results[active]);
                   }
                 }}
                 placeholder={r.placeholder}
                 aria-label={r.placeholder}
               />
             </div>
-            <p className="member-picker__label">{query.trim() ? r.results : r.suggestions}</p>
+            <p className="member-picker__label">
+              {query.trim() ? r.results : r.suggestions}
+            </p>
             <div className="member-picker__results">
               {results.length ? (
-                results.map((member) => (
-                  <button key={member.id} type="button" onClick={() => choose(member)}>
-                    <span className="avatar avatar--small" aria-hidden="true">
+                results.map((member, index) => (
+                  <button
+                    key={member.id}
+                    type="button"
+                    className={index === active ? "is-active" : ""}
+                    onClick={() => choose(member)}
+                    onMouseEnter={() => setActive(index)}
+                    ref={(node) => {
+                      if (node && index === active)
+                        node.scrollIntoView({ block: "nearest" });
+                    }}
+                  >
+                    <span className="avatar" aria-hidden="true">
                       {getInitials(member.name)}
                     </span>
                     <span className="member-picker__person">
                       <strong>{member.name}</strong>
-                      <small>
-                        {member.phone ?? dict.members.noPhone}
-                        {" · "}
-                        {member.lastConfessionDate
-                          ? fill(r.last, {
-                              date: formatDate(member.lastConfessionDate, dateFormat, locale),
-                            })
-                          : r.noRecord}
-                        {" · "}
-                        {fill(r.interval, {
-                          days: formatPlural(member.effectiveIntervalDays, locale, dict.days),
-                        })}
-                      </small>
+                      <span className="member-picker__meta">
+                        <span dir="ltr">
+                          {member.phone ?? dict.members.noPhone}
+                        </span>
+                        <span>
+                          {member.lastConfessionDate
+                            ? fill(r.last, {
+                                date: formatDate(
+                                  member.lastConfessionDate,
+                                  dateFormat,
+                                  locale,
+                                ),
+                              })
+                            : r.noRecord}
+                        </span>
+                      </span>
                     </span>
                     <StatusBadge status={member.status} dict={dict} />
                   </button>
@@ -265,7 +314,11 @@ export function RegisterConfession({
             </div>
             <div className="register-add-prompt">
               <span>{r.addTitle}</span>
-              <button type="button" className="button button--secondary button--small" onClick={startAdding}>
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                onClick={startAdding}
+              >
                 <PlusIcon /> {r.addNew}
               </button>
             </div>

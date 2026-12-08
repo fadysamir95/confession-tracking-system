@@ -40,7 +40,6 @@ export async function updateSettingsAction(
   });
 
   revalidatePath("/");
-  revalidatePath("/members");
   revalidatePath("/settings");
   return confirmationState("settingsSaved");
 }

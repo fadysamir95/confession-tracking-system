@@ -53,7 +53,6 @@ async function tenantToday(tenantId: string): Promise<string> {
 
 function refreshMemberViews(): void {
   revalidatePath("/");
-  revalidatePath("/members");
   revalidatePath("/settings/archived");
 }
 
@@ -74,7 +73,7 @@ export async function createMemberAction(
     return failureState(error, "saveMember");
   }
 
-  redirect("/members?created=1");
+  redirect("/?created=1");
 }
 
 /**
@@ -124,7 +123,7 @@ export async function updateMemberAction(
     return failureState(error, "updateMember");
   }
 
-  redirect("/members?updated=1");
+  redirect("/?updated=1");
 }
 
 export async function recordConfessionAction(input: {

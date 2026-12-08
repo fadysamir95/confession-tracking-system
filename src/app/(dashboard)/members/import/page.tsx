@@ -21,7 +21,7 @@ export default async function ImportMembersPage() {
         title={dict.import.pageTitle}
         description={dict.import.pageBody}
         actions={
-          <Link className="button button--secondary" href="/members">
+          <Link className="button button--secondary" href="/">
             {dict.import.goToMembers}
           </Link>
         }

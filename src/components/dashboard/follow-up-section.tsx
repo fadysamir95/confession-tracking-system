@@ -137,7 +137,7 @@ export function FollowUpSection({
     const minDays = DURATION_OPTIONS.find((o) => o.key === duration)?.days ?? 0;
     const matched = searchMembers(
       members.filter((m) => m.daysOverdue >= minDays),
-      query.replace(/s+/g, " "),
+      query.replace(/\s+/g, " "),
       locale,
     );
     return sortFollowUp(matched, sort, locale);
@@ -367,7 +367,7 @@ export function FollowUpSection({
                     {member.phone ? (
                       <a
                         className="button button--secondary call-button"
-                        href={`tel:${foldDigits(member.phone).replace(/[^d+]/g, "")}`}
+                        href={`tel:${foldDigits(member.phone).replace(/[^\d+]/g, "")}`}
                       >
                         <PhoneIcon /> {f.call}
                       </a>

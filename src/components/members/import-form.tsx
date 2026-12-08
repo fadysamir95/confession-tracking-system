@@ -368,7 +368,7 @@ function ImportSummary({
       ) : null}
 
       <div className="form-actions">
-        <Link className="button button--primary" href="/members">
+        <Link className="button button--primary" href="/">
           {t.goToMembers}
         </Link>
       </div>
