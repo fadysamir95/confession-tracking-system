@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXTENSION_PRESETS, TEMPLATE_PLACEHOLDERS } from "@/lib/constants";
+import { foldDigits } from "@/lib/text-fold";
 import { isValidIsoDate, isValidTimeZone } from "@/lib/dates";
 import {
   codeMessage,
@@ -24,6 +25,9 @@ const phoneSchema = z
   .string()
   .trim()
   .max(30)
+  // Stored with ASCII digits whatever keyboard the number was typed on, so the
+  // roster, search, WhatsApp links and CSV export all see one form.
+  .transform(foldDigits)
   .refine((value) => {
     const digits = value.replace(/\D/g, "");
     return digits.length >= 7 && digits.length <= 15;

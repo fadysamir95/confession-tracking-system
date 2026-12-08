@@ -11,6 +11,9 @@ import "./globals.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the page run under a notch and home bar when installed; the CSS pads
+  // fixed elements with the safe-area insets so nothing hides behind them.
+  viewportFit: "cover",
   themeColor: "#123f3a",
 };
 
@@ -28,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: dict.app.description,
     robots: { index: false, follow: false },
+    appleWebApp: { capable: true, title: dict.app.name, statusBarStyle: "default" },
   };
 }
 

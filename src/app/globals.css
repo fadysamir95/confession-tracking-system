@@ -4083,3 +4083,41 @@ li.is-active .trends-chart__bar {
   list-style: none;
 }
 .two-factor__codes code { font-size: 0.95rem; letter-spacing: 0.06em; }
+
+/* Phones and tablets */
+.action-toast {
+  bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+@media (pointer: coarse) {
+  /* Fingers need about 44px; the desktop sizes are fine for a mouse. */
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .button,
+  .button--small {
+    min-height: 44px;
+  }
+
+  .follow-up a,
+  .follow-up button,
+  .extend-menu__list button,
+  .text-link--button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* iOS zooms the page when a focused field is under 16px, and does not zoom back. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .attention-card__header-actions { width: 100%; justify-content: space-between; }
+  .trends-card__summary { grid-template-columns: repeat(2, 1fr); }
+}

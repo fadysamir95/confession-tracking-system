@@ -7,8 +7,10 @@ export function normalizeName(value: string): string {
     .toLocaleLowerCase();
 }
 
+import { foldDigits } from "@/lib/text-fold";
+
 export function normalizePhone(value: string): string {
-  return value.replace(/\D/g, "");
+  return foldDigits(value).replace(/\D/g, "");
 }
 
 export function getInitials(name: string): string {

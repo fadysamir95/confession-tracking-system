@@ -2,6 +2,7 @@ import type { MemberListItem } from "@/lib/member-domain";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import { formatPlural, getDictionary, type Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/dictionaries/en";
+import { foldDigits } from "@/lib/text-fold";
 import { STATUS, type MemberStatus } from "@/lib/constants";
 
 /**
@@ -27,6 +28,7 @@ export function normalizePhoneForWhatsApp(
   phone: string,
   defaultCountryCode: string,
 ): string | null {
+  phone = foldDigits(phone);
   let digits = phone.replace(/\D/g, "");
 
   if (digits.startsWith("00")) {

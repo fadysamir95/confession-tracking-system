@@ -1,5 +1,6 @@
 import { STATUS, type MemberStatus } from "@/lib/constants";
 import type { MemberListItem } from "@/lib/member-domain";
+import { foldArabicLetters, foldDigits } from "@/lib/text-fold";
 import { intlLocale, type Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/dictionaries/en";
 
@@ -116,7 +117,11 @@ const STATUS_RANK: Record<MemberStatus, number> = {
  * same roster searchable for one priest and not for another.
  */
 function normalizedSearch(value: string, locale: Locale): string {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase(intlLocale(locale));
+  return foldArabicLetters(
+    foldDigits(value).normalize("NFKD").replace(/[\u0300-\u036f]/g, ""),
+  )
+    .trim()
+    .toLocaleLowerCase(intlLocale(locale));
 }
 
 export function searchMembers<T extends MemberListItem>(
@@ -133,7 +138,9 @@ export function searchMembers<T extends MemberListItem>(
   const digits = needle.replace(/\D/g, "");
   return members.filter((member) => {
     const nameMatches = normalizedSearch(member.name, locale).includes(needle);
-    const phoneMatches = digits.length > 0 && Boolean(member.phone?.replace(/\D/g, "").includes(digits));
+    const phoneMatches =
+      digits.length > 0 &&
+      Boolean(foldDigits(member.phone ?? "").replace(/\D/g, "").includes(digits));
     return nameMatches || phoneMatches;
   });
 }

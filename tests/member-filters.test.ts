@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STATUS } from "@/lib/constants";
 import { getDictionary } from "@/lib/i18n";
-import { toMemberListItem } from "@/lib/member-domain";
+import { toMemberListItem, type MemberListItem } from "@/lib/member-domain";
 import {
   filterMembers,
   getMemberCounts,
@@ -120,5 +120,27 @@ describe("member search, filter, and sort", () => {
       neverRecorded: 1,
       noPhone: 2,
     });
+  });
+});
+
+describe("search on an Arabic keyboard", () => {
+  const base = {
+    id: "c1", phone: null, lastConfessionDate: null, nextDueDate: null,
+    status: "ACTIVE", daysOverdue: 0, daysRemaining: null,
+  } as unknown as MemberListItem;
+  const people = [
+    { ...base, id: "a", name: "أحمد عبد الرحمن", phone: "01001234567" },
+    { ...base, id: "b", name: "مريم فوزي", phone: "01112223334" },
+  ];
+
+  it("finds a name whatever alef or marks were typed", () => {
+    expect(searchMembers(people, "احمد", "ar").map((m) => m.id)).toEqual(["a"]);
+    expect(searchMembers(people, "أَحْمَد", "ar").map((m) => m.id)).toEqual(["a"]);
+    expect(searchMembers(people, "مريم", "ar").map((m) => m.id)).toEqual(["b"]);
+  });
+
+  it("finds a phone typed with Arabic-Indic digits", () => {
+    expect(searchMembers(people, "٠١٠٠١٢", "ar").map((m) => m.id)).toEqual(["a"]);
+    expect(searchMembers(people, "۰۱۱۱۲", "ar").map((m) => m.id)).toEqual(["b"]);
   });
 });
