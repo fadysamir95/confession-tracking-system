@@ -8,9 +8,16 @@ import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
+import { foldDigits } from "@/lib/text-fold";
 import { searchMembers } from "@/lib/member-filters";
 import { getInitials } from "@/lib/utils";
-import { BellIcon, CheckIcon, CloseIcon, SearchIcon } from "@/components/ui/icons";
+import {
+  BellIcon,
+  CheckIcon,
+  CloseIcon,
+  PhoneIcon,
+  SearchIcon,
+} from "@/components/ui/icons";
 import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { MemberActionsMenu } from "@/components/members/member-actions-menu";
 import { MemberDrawer } from "@/components/members/member-drawer";
@@ -38,7 +45,13 @@ const DURATION_OPTIONS = [
   { key: "y1", days: 365 },
 ] as const;
 
-const FOLLOW_UP_SORTS = ["overdueDesc", "overdueAsc", "lastOldest", "lastNewest", "name"] as const;
+const FOLLOW_UP_SORTS = [
+  "overdueDesc",
+  "overdueAsc",
+  "lastOldest",
+  "lastNewest",
+  "name",
+] as const;
 type FollowUpSort = (typeof FOLLOW_UP_SORTS)[number];
 
 function sortFollowUp(
@@ -46,19 +59,28 @@ function sortFollowUp(
   sort: FollowUpSort,
   locale: Locale,
 ): DashboardMember[] {
-  const byName = (a: DashboardMember, b: DashboardMember) => a.name.localeCompare(b.name, locale);
+  const byName = (a: DashboardMember, b: DashboardMember) =>
+    a.name.localeCompare(b.name, locale);
   // A missing last date sorts as the oldest possible.
   const last = (m: DashboardMember) => m.lastConfessionDate ?? "";
   const sorted = [...members];
   switch (sort) {
     case "overdueDesc":
-      return sorted.sort((a, b) => b.daysOverdue - a.daysOverdue || byName(a, b));
+      return sorted.sort(
+        (a, b) => b.daysOverdue - a.daysOverdue || byName(a, b),
+      );
     case "overdueAsc":
-      return sorted.sort((a, b) => a.daysOverdue - b.daysOverdue || byName(a, b));
+      return sorted.sort(
+        (a, b) => a.daysOverdue - b.daysOverdue || byName(a, b),
+      );
     case "lastOldest":
-      return sorted.sort((a, b) => last(a).localeCompare(last(b)) || byName(a, b));
+      return sorted.sort(
+        (a, b) => last(a).localeCompare(last(b)) || byName(a, b),
+      );
     case "lastNewest":
-      return sorted.sort((a, b) => last(b).localeCompare(last(a)) || byName(a, b));
+      return sorted.sort(
+        (a, b) => last(b).localeCompare(last(a)) || byName(a, b),
+      );
     case "name":
       return sorted.sort(byName);
   }
@@ -120,7 +142,8 @@ export function FollowUpSection({
     );
     return sortFollowUp(matched, sort, locale);
   }, [members, query, duration, sort, locale]);
-  const filtering = query.trim() !== "" || duration !== "" || sort !== "overdueDesc";
+  const filtering =
+    query.trim() !== "" || duration !== "" || sort !== "overdueDesc";
 
   function resetControls() {
     setQuery("");
@@ -129,7 +152,9 @@ export function FollowUpSection({
     setVisible(PAGE_SIZE);
   }
 
-  const pending = shown.filter((m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id));
+  const pending = shown.filter(
+    (m) => m.reminderUrl && !m.reminderSentOn && !opened.has(m.id),
+  );
 
   /** One person per click: browsers only allow a new tab from a direct gesture. */
   function remindNext() {
@@ -157,7 +182,10 @@ export function FollowUpSection({
       <div className="followup__header">
         <div>
           <h2 id="followup-heading">
-            {f.title} <span className="count-pill">{formatNumber(totalOverdue, locale)}</span>
+            {f.title}{" "}
+            <span className="count-pill">
+              {formatNumber(totalOverdue, locale)}
+            </span>
           </h2>
         </div>
         <div className="followup__header-actions">
@@ -169,7 +197,9 @@ export function FollowUpSection({
               title={dict.dashboard.attention.bulkRemindTooltip}
             >
               <BellIcon />{" "}
-              {fill(dict.dashboard.attention.bulkRemind, { count: pending.length })}
+              {fill(dict.dashboard.attention.bulkRemind, {
+                count: pending.length,
+              })}
             </button>
           ) : null}
         </div>
@@ -190,7 +220,11 @@ export function FollowUpSection({
               aria-label={f.searchPlaceholder}
             />
             {query ? (
-              <button type="button" onClick={() => setQuery("")} aria-label={f.clearSearch}>
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={f.clearSearch}
+              >
                 <CloseIcon />
               </button>
             ) : null}
@@ -226,7 +260,11 @@ export function FollowUpSection({
             </select>
           </label>
           {filtering ? (
-            <button type="button" className="text-link text-link--button" onClick={resetControls}>
+            <button
+              type="button"
+              className="text-link text-link--button"
+              onClick={resetControls}
+            >
               {f.clearFilters}
             </button>
           ) : null}
@@ -238,93 +276,123 @@ export function FollowUpSection({
       ) : null}
 
       {shown.length ? (
-        <ul className="followup__list">
-          {shown.slice(0, visible).map((member) => {
-            const reminded = member.reminderSentOn;
-            return (
-              <li key={member.id} className="followup-row">
-                <span className="avatar" aria-hidden="true">
-                  {getInitials(member.name)}
-                </span>
+        <div className="followup-table">
+          <div className="followup-head" aria-hidden="true">
+            <span>{f.columns.name}</span>
+            <span>{f.columns.phone}</span>
+            <span>{f.columns.lastConfession}</span>
+            <span>{f.columns.reminder}</span>
+            <span>{f.columns.overdueDays}</span>
+            <span>{f.columns.actions}</span>
+          </div>
+          <ul className="followup__list">
+            {shown.slice(0, visible).map((member) => {
+              const reminded = member.reminderSentOn;
+              return (
+                <li key={member.id} className="followup-row">
+                  <div className="followup-row__person">
+                    <span className="avatar" aria-hidden="true">
+                      {getInitials(member.name)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerId(member.id)}
+                    >
+                      {member.name}
+                    </button>
+                  </div>
 
-                {/* Who: the name, with the two facts a priest checks before
-                    reaching out — the number and the last visit — directly
-                    under it, so related things are read together. */}
-                <div className="followup-row__person">
-                  <button type="button" onClick={() => setDrawerId(member.id)}>
-                    {member.name}
-                  </button>
-                  <div className="followup-row__meta">
-                    {member.phone ? <span dir="ltr">{member.phone}</span> : null}
+                  <div className="followup-row__phone">
+                    <span className="cell-label">{f.columns.phone}</span>
+                    <span dir="ltr">{member.phone ?? "—"}</span>
+                  </div>
+
+                  <div className="followup-row__last">
+                    <span className="cell-label">
+                      {f.columns.lastConfession}
+                    </span>
                     <span>
-                      {fill(f.lastDate, {
-                        date: formatDate(
-                          member.lastConfessionDate,
-                          dateFormat,
-                          locale,
-                          dict.dates.noRecord,
-                        ),
-                      })}
+                      {formatDate(
+                        member.lastConfessionDate,
+                        dateFormat,
+                        locale,
+                        dict.dates.noRecord,
+                      )}
                     </span>
                   </div>
-                </div>
 
-                {/* Status: how late, and — separately from the button that acts
-                    on it — whether a reminder has already gone out. */}
-                <div className="followup-row__status">
-                  <span className="overdue-chip">
-                    {fill(f.overdueBy, {
-                      days: formatPlural(member.daysOverdue, locale, dict.days),
-                    })}
-                  </span>
-                  {reminded ? (
-                    <span className="reminded-note">
-                      <span className="reminded-badge">
-                        <CheckIcon /> {f.reminded}
+                  {/* Reminder history, kept apart from the button that sends one:
+                    empty until a reminder has gone out. */}
+                  <div className="followup-row__reminder">
+                    <span className="cell-label">{f.columns.reminder}</span>
+                    {reminded ? (
+                      <>
+                        <span className="reminded-badge">
+                          <CheckIcon /> {f.reminded}
+                        </span>
+                        <small>
+                          {formatDate(reminded, dateFormat, locale)}
+                        </small>
+                      </>
+                    ) : null}
+                  </div>
+
+                  <div className="followup-row__status">
+                    <span className="cell-label">{f.columns.overdueDays}</span>
+                    <span className="overdue-chip">
+                      {formatPlural(member.daysOverdue, locale, dict.days)}
+                    </span>
+                  </div>
+
+                  <div className="followup-row__actions">
+                    {member.reminderUrl ? (
+                      <a
+                        className={`button whatsapp-button${reminded ? " is-resend" : ""}`}
+                        href={member.reminderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => void markReminderSentAction(member.id)}
+                      >
+                        <BellIcon /> {reminded ? f.resend : f.remindWhatsapp}
+                      </a>
+                    ) : (
+                      // No link means no usable number: say which, and where to fix it.
+                      <span className="followup-row__nophone">
+                        {member.phone ? f.invalidPhone : f.noPhone}{" "}
+                        <Link href={`/members/${member.id}/edit`}>
+                          {f.addPhone}
+                        </Link>
                       </span>
-                      <small>{formatDate(reminded, dateFormat, locale)}</small>
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="followup-row__actions">
-                  {member.reminderUrl ? (
-                    <a
-                      className={`button whatsapp-button${reminded ? " is-resend" : ""}`}
-                      href={member.reminderUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => void markReminderSentAction(member.id)}
+                    )}
+                    {member.phone ? (
+                      <a
+                        className="button button--secondary call-button"
+                        href={`tel:${foldDigits(member.phone).replace(/[^d+]/g, "")}`}
+                      >
+                        <PhoneIcon /> {f.call}
+                      </a>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={() => setTarget(recordTargetFor(member))}
                     >
-                      <BellIcon /> {reminded ? f.resend : f.remindWhatsapp}
-                    </a>
-                  ) : (
-                    // No link means no usable number: say which, and where to fix it.
-                    <span className="followup-row__nophone">
-                      {member.phone ? f.invalidPhone : f.noPhone}{" "}
-                      <Link href={`/members/${member.id}/edit`}>{f.addPhone}</Link>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="button button--secondary"
-                    onClick={() => setTarget(recordTargetFor(member))}
-                  >
-                    {f.confessed}
-                  </button>
-                  <MemberActionsMenu
-                    member={member}
-                    onOpenDetails={() => setDrawerId(member.id)}
-                    onMessage={showMessage}
-                    dateFormat={dateFormat}
-                    locale={locale}
-                    dict={dict}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                      {f.confessed}
+                    </button>
+                    <MemberActionsMenu
+                      member={member}
+                      onOpenDetails={() => setDrawerId(member.id)}
+                      onMessage={showMessage}
+                      dateFormat={dateFormat}
+                      locale={locale}
+                      dict={dict}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : null}
 
       {shown.length > visible ? (
@@ -333,7 +401,9 @@ export function FollowUpSection({
           className="followup__more"
           onClick={() => setVisible((n) => n + PAGE_SIZE)}
         >
-          {fill(f.showMore, { count: formatNumber(shown.length - visible, locale) })}
+          {fill(f.showMore, {
+            count: formatNumber(shown.length - visible, locale),
+          })}
         </button>
       ) : null}
 
