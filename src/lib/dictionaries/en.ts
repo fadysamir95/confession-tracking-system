@@ -38,6 +38,7 @@ const en = {
     primary: "Primary navigation",
     dashboard: "Dashboard",
     members: "Members",
+    reports: "Reports",
     settings: "Settings",
     home: "Confession Attendance home",
     signOut: "Sign out",
@@ -287,6 +288,43 @@ const en = {
       count: "Confessions",
       empty: "No confessions recorded in this period yet.",
     },
+    followUp: {
+      title: "People who need follow-up",
+      body: "Those who are past their limit, longest overdue first. Send a gentle reminder on WhatsApp.",
+      viewAll: "View all ({count})",
+      remindWhatsapp: "Remind on WhatsApp",
+      remindedOn: "Reminded {date}",
+      noPhone: "No phone number",
+      invalidPhone: "Phone number is not valid",
+      addPhone: "Edit",
+      lastLine: "Last confession {date}",
+      intervalLine: "Interval {days}",
+      sinceLine: "{days} since",
+      overdueBy: "Overdue by {days}",
+      empty: "Nobody is overdue right now. Everyone is within their limit.",
+      alsoDueSoon: "Nearing their limit",
+      alsoNever: "No confession recorded",
+    },
+    register: {
+      button: "Record a new confession",
+      title: "Record a new confession",
+      body: "Search for the person by name or phone number, then choose them.",
+      placeholder: "Search by name or phone number",
+      suggestions: "Closest to needing follow-up",
+      results: "Search results",
+      empty: "Nobody matches that name or number.",
+      addTitle: "Can't find them?",
+      addNew: "Add a new person",
+      newName: "Full name",
+      newPhone: "Phone number (optional)",
+      create: "Add, then record confession",
+      creating: "Adding…",
+      back: "Back to search",
+      close: "Close",
+      last: "Last confession: {date}",
+      interval: "Interval: {days}",
+      noRecord: "No previous record",
+    },
     attention: {
       noConfessionDate: "No confession date",
       noAttendanceDate: "No attendance date",
@@ -468,6 +506,7 @@ const en = {
       duplicateWarning: "This date is already recorded. Choose a later date.",
       submit: "Confirm & record",
       pending: "Recording…",
+      interval: "Interval: {days}",
     },
 
     form: {
@@ -604,6 +643,12 @@ const en = {
     submitting: "Importing…",
     noPhoneHint:
       "A member without a phone number can still be tracked; they simply cannot be sent a reminder.",
+  },
+
+  reports: {
+    eyebrow: "Insights",
+    title: "Reports",
+    body: "Attendance over time. The daily work is on the dashboard.",
   },
 
   pages: {

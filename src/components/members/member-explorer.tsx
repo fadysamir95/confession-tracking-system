@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import {
@@ -171,6 +172,14 @@ export function MemberExplorer({
         <div>
           <h2 id="members-heading">{m.heading}</h2>
           <p>{m.body}</p>
+        </div>
+        <div className="members-section__links">
+          <Link className="button button--secondary button--small" href="/members/new">
+            {dict.dashboard.quick.addMember}
+          </Link>
+          <Link className="button button--secondary button--small" href="/members/import">
+            {dict.dashboard.quick.importMembers}
+          </Link>
         </div>
         <button
           type="button"

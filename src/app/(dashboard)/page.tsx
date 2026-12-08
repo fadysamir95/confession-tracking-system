@@ -1,19 +1,14 @@
-import { CheckIcon, PlusIcon, ShieldIcon } from "@/components/ui/icons";
+import { CheckIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { AttendanceTrends } from "@/components/dashboard/attendance-trends";
-import { AttentionSection } from "@/components/dashboard/attention-section";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { DashboardShortcuts } from "@/components/dashboard/dashboard-shortcuts";
-import {
-  MemberFilterProvider,
-} from "@/components/dashboard/member-filter-context";
-import { QuickActions } from "@/components/dashboard/quick-actions";
-import { RecentActivity } from "@/components/dashboard/recent-activity";
-import { StatsGrid } from "@/components/dashboard/stats-grid";
+import { FollowUpSection } from "@/components/dashboard/follow-up-section";
+import { MemberFilterProvider } from "@/components/dashboard/member-filter-context";
+import { RegisterConfession } from "@/components/dashboard/register-confession";
 import { MemberExplorer } from "@/components/members/member-explorer";
 import { formatDate } from "@/lib/dates";
 import { parseMemberFilter } from "@/lib/member-filters";
-import { fill, formatNumber } from "@/lib/i18n";
+import { fill } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { getDashboardData } from "@/server/queries";
 
@@ -21,11 +16,20 @@ interface DashboardPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+/** How many overdue people the follow-up list shows before "view all". */
+const FOLLOW_UP_VISIBLE = 8;
+
 export async function generateMetadata() {
   const dict = await getRequestDictionary();
   return { title: dict.dashboard.title };
 }
 
+/**
+ * The priest's two daily jobs, in order: record a confession, and ask after the
+ * people who have stopped coming. Everything else — the counts, the chart, the
+ * recent activity — lives on the Reports page, so none of it pushes these two
+ * down the screen.
+ */
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const [data, params, locale, dict] = await Promise.all([
     getDashboardData(),
@@ -36,130 +40,66 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const initialFilter = parseMemberFilter(params.filter);
   const autoFocus = params.focus === "1";
 
-  /* The provider wraps the whole page because the attention queues and the
-     roster it sits above are siblings and need one filter between them. It
-     renders no element of its own, so this is not a layout wrapper. */
+  // The members the system already calls overdue, longest overdue first. Status
+  // and days overdue come from the same calculation as the roster's.
+  const overdue = data.members
+    .filter((member) => member.status === "OVERDUE")
+    .sort((a, b) => b.daysOverdue - a.daysOverdue || a.name.localeCompare(b.name, locale));
+
   return (
     <MemberFilterProvider initialFilter={initialFilter}>
-      <div className="content-container dashboard-page">
-        <DashboardShortcuts />
+      <DashboardFeedback>
+        <div className="content-container dashboard-page">
+          <DashboardShortcuts />
 
-        <PageHeader
-          eyebrow={dict.dashboard.eyebrow}
-          title={dict.dashboard.title}
-          description={fill(dict.dashboard.description, {
-            date: formatDate(data.today, data.settings.dateFormat, locale, dict.dates.noRecord),
-            timezone: data.settings.timezone,
-          })}
-          actions={
-            <a className="button button--primary" href="/members/new">
-              <PlusIcon /> {dict.dashboard.addMember}
-            </a>
-          }
-        />
+          <PageHeader
+            eyebrow={dict.dashboard.eyebrow}
+            title={dict.dashboard.title}
+            description={fill(dict.dashboard.description, {
+              date: formatDate(data.today, data.settings.dateFormat, locale, dict.dates.noRecord),
+              timezone: data.settings.timezone,
+            })}
+            actions={
+              <RegisterConfession
+                members={data.members}
+                today={data.today}
+                dateFormat={data.settings.dateFormat}
+                locale={locale}
+                dict={dict}
+              />
+            }
+          />
 
-        {params.created === "1" || params.updated === "1" ? (
-          <div className="form-alert form-alert--success dashboard-success" role="status">
-            <CheckIcon />{" "}
-            {params.created === "1" ? dict.dashboard.saved : dict.dashboard.updated}
-          </div>
-        ) : null}
+          {params.created === "1" || params.updated === "1" ? (
+            <div className="form-alert form-alert--success dashboard-success" role="status">
+              <CheckIcon />{" "}
+              {params.created === "1" ? dict.dashboard.saved : dict.dashboard.updated}
+            </div>
+          ) : null}
 
-        <StatsGrid stats={data.stats} locale={locale} dict={dict} />
-
-        <DashboardFeedback>
-          <QuickActions
-            members={data.members}
+          <FollowUpSection
+            members={overdue.slice(0, FOLLOW_UP_VISIBLE)}
+            totalOverdue={overdue.length}
+            dueSoonCount={data.stats.dueSoon}
+            neverRecordedCount={data.stats.neverRecorded}
             today={data.today}
             dateFormat={data.settings.dateFormat}
-            overdueCount={data.stats.overdue}
-            dueSoonCount={data.stats.dueSoon}
+            canManageLifecycle={data.canManageLifecycle}
             locale={locale}
             dict={dict}
           />
 
-          <section className="activity-summary" aria-label={dict.dashboard.activityLabel}>
-            <div>
-              <span>{dict.dashboard.thisWeek}</span>
-              <strong>{formatNumber(data.stats.confessionsThisWeek, locale)}</strong>
-              <small>{dict.dashboard.confessionsRecorded}</small>
-            </div>
-            <div>
-              <span>{dict.dashboard.thisMonth}</span>
-              <strong>{formatNumber(data.stats.confessionsThisMonth, locale)}</strong>
-              <small>{dict.dashboard.confessionsRecorded}</small>
-            </div>
-            <p>
-              <ShieldIcon />
-              {dict.dashboard.activityNote}
-            </p>
-          </section>
-
-          <AttendanceTrends trends={data.trends} locale={locale} dict={dict} />
-
-          <section className="attention-section" aria-labelledby="attention-heading">
-            <div className="section-heading">
-              <div>
-                <h2 id="attention-heading">{dict.dashboard.needsAttention}</h2>
-                <p>{dict.dashboard.needsAttentionBody}</p>
-              </div>
-            </div>
-            <div className="attention-grid">
-              <AttentionSection
-                title={dict.status.OVERDUE}
-                description={dict.dashboard.overdueBody}
-                status="OVERDUE"
-                members={data.attention.overdue}
-                dateFormat={data.settings.dateFormat}
-                today={data.today}
-                locale={locale}
-                dict={dict}
-              />
-              <AttentionSection
-                title={dict.status.DUE_SOON}
-                description={fill(dict.dashboard.dueSoonBody, {
-                  count: formatNumber(data.settings.dueSoonThresholdDays, locale),
-                })}
-                status="DUE_SOON"
-                members={data.attention.dueSoon}
-                dateFormat={data.settings.dateFormat}
-                today={data.today}
-                locale={locale}
-                dict={dict}
-              />
-              <AttentionSection
-                title={dict.dashboard.neverRecorded}
-                description={dict.dashboard.neverRecordedBody}
-                status="NEVER_RECORDED"
-                members={data.attention.neverRecorded}
-                dateFormat={data.settings.dateFormat}
-                today={data.today}
-                locale={locale}
-                dict={dict}
-              />
-            </div>
-          </section>
-        </DashboardFeedback>
-
-        <div className="dashboard-lower-grid">
-          <RecentActivity
-            records={data.recent}
+          <MemberExplorer
+            members={data.members}
+            today={data.today}
+            canManageLifecycle={data.canManageLifecycle}
             dateFormat={data.settings.dateFormat}
+            autoFocus={autoFocus}
             locale={locale}
             dict={dict}
           />
         </div>
-
-        <MemberExplorer
-          members={data.members}
-          today={data.today}
-          canManageLifecycle={data.canManageLifecycle}
-          dateFormat={data.settings.dateFormat}
-          autoFocus={autoFocus}
-          locale={locale}
-          dict={dict}
-        />
-      </div>
+      </DashboardFeedback>
     </MemberFilterProvider>
   );
 }

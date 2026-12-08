@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { recordConfessionAction, undoConfessionAction } from "@/app/actions/member-actions";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, type Locale } from "@/lib/i18n";
+import { fill, formatPlural, type Locale } from "@/lib/i18n";
 import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 
 /**
@@ -24,6 +24,8 @@ export interface RecordTarget {
   nextDueDate: string | null;
   today: string;
   dateFormat: SupportedDateFormat;
+  /** The member's own interval, shown so the priest sees it before confirming. */
+  intervalDays?: number;
 }
 
 export function RecordConfessionDialog({
@@ -140,6 +142,13 @@ export function RecordConfessionDialog({
                 {fill(dict.members.recordDialog.title, { name: target.name })}
               </h2>
               <p>{dict.members.recordDialog.body}</p>
+              {target.intervalDays ? (
+                <p className="record-dialog__interval">
+                  {fill(dict.members.recordDialog.interval, {
+                    days: formatPlural(target.intervalDays, locale, dict.days),
+                  })}
+                </p>
+              ) : null}
             </div>
             <button
               className="icon-button"

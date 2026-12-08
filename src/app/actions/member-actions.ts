@@ -77,6 +77,36 @@ export async function createMemberAction(
   redirect("/members?created=1");
 }
 
+/**
+ * Add a person from the "record a confession" window, without leaving it.
+ *
+ * The same rules as the full form — same schema, same duplicate check, same
+ * service — but it hands back the new member's id instead of redirecting, so the
+ * window can go straight on to recording their confession.
+ */
+export async function createMemberInlineAction(input: {
+  name: string;
+  phone?: string;
+}): Promise<ActionState & { memberId?: string }> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = memberCreateSchema.safeParse(input);
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    const memberId = await createMember(
+      context,
+      parsed.data,
+      await tenantToday(context.tenant.id),
+    );
+    refreshMemberViews();
+    return { ok: true, message: "", memberId };
+  } catch (error) {
+    return failureState(error, "saveMember");
+  }
+}
+
 export async function updateMemberAction(
   _previousState: ActionState,
   formData: FormData,

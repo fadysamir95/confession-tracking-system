@@ -541,3 +541,285 @@ html[data-recent="hidden"] .recent-card {
   font-size: 0.75rem;
 }
 
+
+/* ---------------------------------------------------------------------------
+   The workspace: one main action, then the people to follow up
+   --------------------------------------------------------------------------- */
+
+.register-primary {
+  min-height: 48px;
+  padding-inline: 24px;
+  font-size: 0.95rem;
+  font-weight: 750;
+  box-shadow: 0 2px 6px rgb(23 107 93 / 28%);
+}
+
+.followup {
+  margin-bottom: 28px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.followup__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px;
+}
+
+.followup__header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.followup__header p {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.followup__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.followup__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.followup-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-top: 1px solid #eef2f0;
+}
+
+.followup-row:hover {
+  background: #fcfdfd;
+}
+
+.followup-row__person {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.followup-row__person > button {
+  align-self: flex-start;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 730;
+  text-align: start;
+  cursor: pointer;
+}
+
+.followup-row__person > button:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.followup-row__phone {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-align: start;
+}
+
+.followup-row__person small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.overdue-chip {
+  padding: 5px 13px;
+  border-radius: 999px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: 0.74rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+.followup-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The follow-up's main button: green and solid until the reminder has gone out,
+   then a quiet outline that still reads as pressable, since asking again is
+   always the priest's call. */
+.whatsapp-button {
+  color: #fff;
+  background: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.whatsapp-button:hover {
+  background: var(--primary-hover);
+}
+
+.whatsapp-button.is-reminded {
+  border: 1px solid #abd3c8;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.whatsapp-button small {
+  display: block;
+  margin-inline-start: 4px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.followup-row__nophone {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.followup-row__nophone a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.followup__empty {
+  margin: 0;
+  padding: 26px 20px;
+  border-top: 1px solid #eef2f0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.followup__also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.followup__also button {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: var(--surface);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.followup__also button b {
+  margin-inline-start: 4px;
+  color: var(--text);
+}
+
+/* The "record a confession" window. */
+.member-picker__header p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.member-picker__label {
+  margin: 14px 0 6px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.register-add-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 0.76rem;
+}
+
+.register-add {
+  display: grid;
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.register-add h3 {
+  margin: 0;
+}
+
+.register-add__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.record-dialog__interval {
+  margin: 6px 0 0;
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.members-section__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .followup__header {
+    flex-direction: column;
+    padding-inline: 16px;
+  }
+
+  .followup-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+
+  .followup-row .overdue-chip {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .followup-row__actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+
+  .followup-row__actions .whatsapp-button {
+    flex: 1 1 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .followup-row__actions .button--secondary {
+    flex: 1;
+  }
+
+  .register-primary {
+    width: 100%;
+  }
+}

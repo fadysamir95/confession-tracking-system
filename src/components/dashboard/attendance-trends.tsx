@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { MonthlyCount } from "@/lib/attendance-stats";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { formatNumber, type Locale } from "@/lib/i18n";
-import { useMemberFilter } from "@/components/dashboard/member-filter-context";
+import Link from "next/link";
 
 const intlLocale = (locale: Locale) => (locale === "ar" ? "ar-EG" : "en-GB");
 
@@ -45,7 +45,6 @@ export function AttendanceTrends({
   dict: Dictionary;
 }) {
   const t = dict.dashboard.trends;
-  const { goToFilter } = useMemberFilter();
   const [active, setActive] = useState<number | null>(null);
 
   const { months } = trends;
@@ -76,15 +75,12 @@ export function AttendanceTrends({
           <span>{t.recent}</span>
           <strong>{formatNumber(trends.recent, locale)}</strong>
         </div>
-        <button
-          type="button"
-          className="trends-card__lapsed"
-          onClick={() => goToFilter("OVERDUE")}
-          title={t.lapsedBody}
-        >
+        {/* A link to the dashboard's overdue view: this page has no roster of
+            its own to filter. */}
+        <Link className="trends-card__lapsed" href="/?filter=OVERDUE#members" title={t.lapsedBody}>
           <span>{t.lapsed}</span>
           <strong>{formatNumber(trends.lapsed, locale)}</strong>
-        </button>
+        </Link>
       </div>
 
       {total === 0 ? (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, UsersIcon } from "@/components/ui/icons";
+import { CalendarIcon, ChartIcon, UsersIcon } from "@/components/ui/icons";
 import { SettingsIcon } from "@/components/ui/settings-icons";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { scrollIntoView } from "@/lib/scroll";
@@ -26,6 +26,7 @@ import { scrollIntoView } from "@/lib/scroll";
 const LINKS = [
   { href: "/", labelKey: "dashboard", Icon: CalendarIcon },
   { href: "/#members", labelKey: "members", Icon: UsersIcon, anchor: "members" },
+  { href: "/reports", labelKey: "reports", Icon: ChartIcon },
   { href: "/settings", labelKey: "settings", Icon: SettingsIcon },
 ] as const;
 
