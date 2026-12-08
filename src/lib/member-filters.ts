@@ -47,6 +47,7 @@ export type MemberFilter = (typeof MEMBER_FILTERS)[number];
  */
 export const MEMBER_SORTS = [
   "ATTENTION",
+  "ATTENTION_LEAST",
   "NAME_ASC",
   "NAME_DESC",
   "LAST_NEWEST",
@@ -59,11 +60,17 @@ export const MEMBER_SORTS = [
 export type MemberSort = (typeof MEMBER_SORTS)[number];
 
 /**
- * The sorts the people table offers: the first three above. The rest stay
+ * The sorts the people table offers: most needing attention first, least first,
+ * then by name each way. The rest stay
  * implemented in `sortMembers` (and tested), so bringing one back is a change
  * to this list alone.
  */
-export const OFFERED_MEMBER_SORTS = MEMBER_SORTS.slice(0, 3);
+export const OFFERED_MEMBER_SORTS: readonly MemberSort[] = [
+  "ATTENTION",
+  "ATTENTION_LEAST",
+  "NAME_ASC",
+  "NAME_DESC",
+];
 
 /**
  * Filter labels come from the dictionary rather than living here, so the same
@@ -93,6 +100,8 @@ export function sortLabel(sort: MemberSort, dict: Dictionary): string {
   switch (sort) {
     case "ATTENTION":
       return dict.members.sortOptions.attention;
+    case "ATTENTION_LEAST":
+      return dict.members.sortOptions.attentionLeast;
     case "NAME_ASC":
       return dict.members.sortOptions.nameAsc;
     case "NAME_DESC":
@@ -198,6 +207,15 @@ function byName(left: MemberListItem, right: MemberListItem, locale: Locale): nu
   });
 }
 
+/** Status, then days remaining, then oldest last visit: who needs chasing first. */
+function attentionOrder(left: MemberListItem, right: MemberListItem): number {
+  return (
+    STATUS_RANK[left.status] - STATUS_RANK[right.status] ||
+    compareNumbers(left.daysRemaining, right.daysRemaining, "asc") ||
+    compareNullableDates(left.lastConfessionDate, right.lastConfessionDate, "asc")
+  );
+}
+
 export function sortMembers<T extends MemberListItem>(
   members: T[],
   sort: MemberSort,
@@ -230,18 +248,13 @@ export function sortMembers<T extends MemberListItem>(
           STATUS_RANK[left.status] - STATUS_RANK[right.status] ||
           byName(left, right, locale)
         );
+      case "ATTENTION_LEAST":
+        // The exact opposite of "needs attention first"; names still A to Z
+        // among people who tie.
+        return attentionOrder(right, left) || byName(left, right, locale);
       case "ATTENTION":
       default:
-        return (
-          STATUS_RANK[left.status] - STATUS_RANK[right.status] ||
-          compareNumbers(left.daysRemaining, right.daysRemaining, "asc") ||
-          compareNullableDates(
-            left.lastConfessionDate,
-            right.lastConfessionDate,
-            "asc",
-          ) ||
-          byName(left, right, locale)
-        );
+        return attentionOrder(left, right) || byName(left, right, locale);
     }
   });
 }

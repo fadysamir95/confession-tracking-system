@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   extendMemberAction,
-  markReminderSentAction,
   undoExtensionAction,
 } from "@/app/actions/member-actions";
 import { MoreIcon } from "@/components/ui/icons";
+import { ExtendUntilForm } from "@/components/members/extend-until-form";
 import { EXTENSION_PRESETS } from "@/lib/constants";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
@@ -49,11 +48,13 @@ export function MemberActionsMenu({
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<React.CSSProperties>({});
   const [pending, startTransition] = useTransition();
+  const [pickingDate, setPickingDate] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
-  const offersExtension = member.status === "OVERDUE" && !member.activeExtension;
+  const offersExtension =
+    member.status === "OVERDUE" && !member.activeExtension;
 
   function place() {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -65,7 +66,8 @@ export function MemberActionsMenu({
       : { right: Math.max(8, window.innerWidth - rect.right) };
     // Open upward when there is not room below, so the last rows of a page do
     // not push the menu off the bottom of the screen.
-    if (below < 320 && rect.top > below) style.bottom = window.innerHeight - rect.top + 6;
+    if (below < 320 && rect.top > below)
+      style.bottom = window.innerHeight - rect.top + 6;
     else style.top = rect.bottom + 6;
     setPosition(style);
   }
@@ -80,7 +82,11 @@ export function MemberActionsMenu({
     }
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
-      if (!panelRef.current?.contains(target) && !triggerRef.current?.contains(target)) close();
+      if (
+        !panelRef.current?.contains(target) &&
+        !triggerRef.current?.contains(target)
+      )
+        close();
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -90,7 +96,8 @@ export function MemberActionsMenu({
       }
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const items = Array.from(
-        panelRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [],
+        panelRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ??
+          [],
       );
       const index = items.indexOf(document.activeElement as HTMLElement);
       const next = event.key === "ArrowDown" ? index + 1 : index - 1;
@@ -125,7 +132,10 @@ export function MemberActionsMenu({
         aria-label={fill(m.moreActionsLabel, { name: member.name })}
         title={m.moreActions}
         disabled={pending}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          setPickingDate(false);
+          setOpen((was) => !was);
+        }}
       >
         <MoreIcon />
       </button>
@@ -139,97 +149,93 @@ export function MemberActionsMenu({
           aria-label={m.moreActions}
           style={position}
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              done();
-              onOpenDetails();
-            }}
-          >
-            {m.viewDetails}
-          </button>
-          <Link role="menuitem" href={`/members/${member.id}/edit`} onClick={done}>
-            {m.editMember}
-          </Link>
-
-          {member.reminderUrl || member.whatsappUrl ? (
-            <hr role="separator" />
-          ) : null}
-          {member.reminderUrl ? (
-            <a
-              role="menuitem"
-              href={member.reminderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                // As in the icon row: record the opening, and let the browser
-                // follow the link regardless of whether the record lands.
-                void markReminderSentAction(member.id);
-                done();
+          {pickingDate ? (
+            <ExtendUntilForm
+              memberId={member.id}
+              dict={dict}
+              onCancel={() => setPickingDate(false)}
+              onDone={(message, ok) => {
+                if (ok) {
+                  done();
+                  setPickingDate(false);
+                }
+                onMessage(message);
               }}
-            >
-              {member.reminderSentOn ? m.remindAgain : m.remind}
-              {member.reminderSentOn ? (
-                <small>
-                  {fill(m.remindedTooltip, {
-                    date: formatDate(member.reminderSentOn, dateFormat, locale),
-                  })}
-                </small>
-              ) : null}
-            </a>
-          ) : null}
-          {member.whatsappUrl ? (
-            <a
-              role="menuitem"
-              href={member.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={done}
-            >
-              {m.whatsappTooltip}
-            </a>
-          ) : null}
+            />
+          ) : (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  done();
+                  onOpenDetails();
+                }}
+              >
+                {m.viewDetails}
+              </button>
 
-          {offersExtension || member.activeExtension ? <hr role="separator" /> : null}
-          {offersExtension
-            ? EXTENSION_PRESETS.map((days) => (
+              {offersExtension || member.activeExtension ? (
+                <hr role="separator" />
+              ) : null}
+              {offersExtension
+                ? EXTENSION_PRESETS.map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        done();
+                        startTransition(async () => {
+                          const result = await extendMemberAction({
+                            memberId: member.id,
+                            days,
+                          });
+                          if (result.ok) onMessage(result.message);
+                        });
+                      }}
+                    >
+                      {fill(m.extendBy, {
+                        days: formatPlural(days, locale, dict.days),
+                      })}
+                    </button>
+                  ))
+                : null}
+              {offersExtension ? (
                 <button
-                  key={days}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => setPickingDate(true)}
+                >
+                  {m.extendToDate}
+                </button>
+              ) : null}
+              {member.activeExtension ? (
+                <button
                   type="button"
                   role="menuitem"
                   onClick={() => {
                     done();
                     startTransition(async () => {
-                      const result = await extendMemberAction({ memberId: member.id, days });
+                      const result = await undoExtensionAction(member.id);
                       if (result.ok) onMessage(result.message);
                     });
                   }}
                 >
-                  {fill(m.extendBy, { days: formatPlural(days, locale, dict.days) })}
+                  {m.undoExtension}
+                  <small>
+                    {fill(m.extendedUntil, {
+                      date: formatDate(
+                        member.activeExtension,
+                        dateFormat,
+                        locale,
+                      ),
+                    })}
+                  </small>
                 </button>
-              ))
-            : null}
-          {member.activeExtension ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                done();
-                startTransition(async () => {
-                  const result = await undoExtensionAction(member.id);
-                  if (result.ok) onMessage(result.message);
-                });
-              }}
-            >
-              {m.undoExtension}
-              <small>
-                {fill(m.extendedUntil, {
-                  date: formatDate(member.activeExtension, dateFormat, locale),
-                })}
-              </small>
-            </button>
-          ) : null}
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
     </div>

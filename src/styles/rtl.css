@@ -129,3 +129,10 @@
   cursor: progress;
 }
 
+
+/* Previous / next arrows in the pager. The icons are drawn for left-to-right,
+   where "previous" sits on the left and points left; in Arabic "previous" sits
+   on the right, so each arrow is mirrored to point the way the page turns. */
+[dir="rtl"] .pagination svg {
+  transform: scaleX(-1);
+}

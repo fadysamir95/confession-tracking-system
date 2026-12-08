@@ -679,3 +679,51 @@ dialog::backdrop {
   color: var(--text-muted);
   font-size: 0.74rem;
 }
+
+/* "Extend until a date" inside either extension menu. */
+.extend-until {
+  display: grid;
+  gap: 8px;
+  min-width: 200px;
+  padding: 10px;
+}
+
+.extend-until label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.extend-until__actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Delete a history entry: quiet until the row is pointed at or focused. */
+.timeline__delete {
+  margin-inline-start: auto;
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.timeline__delete svg {
+  width: 15px;
+  height: 15px;
+}
+
+.timeline li:hover .timeline__delete,
+.timeline__delete:focus-visible {
+  opacity: 1;
+}
+
+.timeline__delete:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}

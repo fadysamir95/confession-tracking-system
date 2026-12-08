@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { OPEN_ADD_MEMBER } from "@/lib/ui-events";
 
 /**
  * Dashboard shortcuts, matched on the physical key rather than the character.
@@ -31,10 +32,12 @@ export function DashboardShortcuts() {
 
       if (event.code === "Slash") {
         event.preventDefault();
-        document.querySelector<HTMLInputElement>("[data-member-search]")?.focus();
+        document
+          .querySelector<HTMLInputElement>("[data-member-search]")
+          ?.focus();
       } else if (event.code === "KeyN") {
         event.preventDefault();
-        window.dispatchEvent(new Event("open-add-member"));
+        window.dispatchEvent(new Event(OPEN_ADD_MEMBER));
       }
     }
 

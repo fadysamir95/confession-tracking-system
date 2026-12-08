@@ -7,6 +7,7 @@ import { calculateMemberMetrics } from "@/lib/member-domain";
 import { DomainError } from "@/server/errors";
 import {
   extendMember,
+  extendMemberUntil,
   markReminderSent,
   recordConfession,
   undoExtension,
@@ -201,6 +202,23 @@ describe("duration extension", () => {
     const stored = await readMember(parish, memberId);
     expect(stored.extendedUntil).toBe("2026-10-28");
     expect(stored.extendedUntil! > TODAY).toBe(true);
+  });
+
+  it("can end on a day the priest chose, within sensible bounds", async () => {
+    const memberId = await seedLateMember(parish, "Late Member", "01000000001");
+
+    await extendMemberUntil(parish, memberId, "2026-12-01", TODAY);
+    expect((await readMember(parish, memberId)).extendedUntil).toBe("2026-12-01");
+
+    // Never shortens an existing grace.
+    await extendMemberUntil(parish, memberId, "2026-11-01", TODAY);
+    expect((await readMember(parish, memberId)).extendedUntil).toBe("2026-12-01");
+
+    // After today, and within a year: a typo in the year must not silence
+    // somebody's follow-up for decades.
+    await expect(extendMemberUntil(parish, memberId, TODAY, TODAY)).rejects.toBeInstanceOf(DomainError);
+    await expect(extendMemberUntil(parish, memberId, "2035-01-01", TODAY)).rejects.toBeInstanceOf(DomainError);
+    await expect(extendMemberUntil(parish, memberId, "2026-13-45", TODAY)).rejects.toBeInstanceOf(DomainError);
   });
 
   it("only ever extends, never shortens a longer grace", async () => {

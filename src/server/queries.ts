@@ -1,6 +1,16 @@
 import "server-only";
-import { CAPABILITIES, STATUS, type MemberStatus } from "@/lib/constants";
-import { monthlyTrend, recencySplit, trendStart, type MonthlyCount } from "@/lib/attendance-stats";
+import {
+  AUDIT_ACTIONS,
+  CAPABILITIES,
+  STATUS,
+  type MemberStatus,
+} from "@/lib/constants";
+import {
+  monthlyTrend,
+  recencySplit,
+  trendStart,
+  type MonthlyCount,
+} from "@/lib/attendance-stats";
 import { getTodayInTimeZone, startOfMonth, startOfWeek } from "@/lib/dates";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { toMemberListItem } from "@/lib/member-domain";
@@ -11,7 +21,11 @@ import {
   shouldOfferContact,
   shouldOfferReminder,
 } from "@/lib/whatsapp";
-import { canAccess, requireCapability, type TenantContext } from "@/server/auth";
+import {
+  canAccess,
+  requireCapability,
+  type TenantContext,
+} from "@/server/auth";
 import { withTenant } from "@/server/db";
 import { getSettings } from "@/server/settings";
 
@@ -85,13 +99,19 @@ type Locale = Awaited<ReturnType<typeof requestLocale>>;
 
 function addWhatsAppUrl(
   member: ReturnType<typeof toMemberListItem>,
-  settings: { whatsappTemplate: string; whatsappCountryCode: string; dateFormat: string },
+  settings: {
+    whatsappTemplate: string;
+    whatsappCountryCode: string;
+    dateFormat: string;
+  },
   { locale, dict }: Locale,
 ): DashboardMember {
   const reminderUrl = buildWhatsAppReminderUrl(member, {
     template: settings.whatsappTemplate,
     countryCode: settings.whatsappCountryCode,
-    dateFormat: settings.dateFormat as Parameters<typeof buildWhatsAppReminderUrl>[1]["dateFormat"],
+    dateFormat: settings.dateFormat as Parameters<
+      typeof buildWhatsAppReminderUrl
+    >[1]["dateFormat"],
     locale,
     dict,
   });
@@ -109,7 +129,9 @@ function addWhatsAppUrl(
     // components that render these links means the link is simply absent, the
     // page carries nothing it should not, and there is no second place to
     // forget the rule. `reminderUrl: null` now means exactly "not to be reminded".
-    reminderUrl: shouldOfferReminder(member.status, reminderUrl) ? reminderUrl : null,
+    reminderUrl: shouldOfferReminder(member.status, reminderUrl)
+      ? reminderUrl
+      : null,
     // The bare link carries no message, so nothing about it is private — but it
     // is still withheld from anyone inside their limit, because a WhatsApp button
     // on a member who is on time is a control with nothing to do, and a roster
@@ -127,10 +149,16 @@ export async function getDashboardData(): Promise<DashboardData> {
   const monthStart = startOfMonth(today);
   const weekStart = startOfWeek(today);
 
-  const { sourceMembers, periodRecords, recentRecords, trendRecords } = await withTenant(
-    tenantId,
-    async (db) => {
-      const [members, period, recent, trend] = await Promise.all([
+  const {
+    sourceMembers,
+    periodRecords,
+    recentRecords,
+    trendRecords,
+    extendedIds,
+    reminderCounts,
+  } = await withTenant(tenantId, async (db) => {
+    const [members, period, recent, trend, extended, reminderLog] =
+      await Promise.all([
         db.member.findMany({
           where: { tenantId, archivedAt: null },
           select: memberSelect,
@@ -162,23 +190,61 @@ export async function getDashboardData(): Promise<DashboardData> {
           },
           select: { confessionDate: true },
         }),
+        // Who has ever been extended: the audit log is the only place the
+        // history of a grace survives, since the grace itself is cleared when the
+        // person next comes.
+        db.auditLog.findMany({
+          where: { tenantId, action: AUDIT_ACTIONS.MEMBER_EXTENDED },
+          distinct: ["memberId"],
+          select: { memberId: true },
+        }),
+        // Reminders opened, and the confessions that start each new period, in
+        // order: a person's count is the reminders since their latest confession.
+        db.auditLog.findMany({
+          where: {
+            tenantId,
+            action: {
+              in: [
+                AUDIT_ACTIONS.MEMBER_REMINDED,
+                AUDIT_ACTIONS.CONFESSION_RECORDED,
+              ],
+            },
+          },
+          orderBy: { createdAt: "asc" },
+          select: { memberId: true, action: true },
+        }),
       ]);
-      return {
-        sourceMembers: members,
-        periodRecords: period,
-        recentRecords: recent,
-        trendRecords: trend,
-      };
-    },
-  );
+    const reminderCounts = new Map<string, number>();
+    for (const row of reminderLog) {
+      if (!row.memberId) continue;
+      reminderCounts.set(
+        row.memberId,
+        row.action === AUDIT_ACTIONS.MEMBER_REMINDED
+          ? (reminderCounts.get(row.memberId) ?? 0) + 1
+          : 0,
+      );
+    }
+    return {
+      reminderCounts,
+      extendedIds: new Set(
+        extended.flatMap((row) => (row.memberId ? [row.memberId] : [])),
+      ),
+      sourceMembers: members,
+      periodRecords: period,
+      recentRecords: recent,
+      trendRecords: trend,
+    };
+  });
 
-  const members = sourceMembers.map((member) =>
-    addWhatsAppUrl(
+  const members = sourceMembers.map((member) => ({
+    ...addWhatsAppUrl(
       toMemberListItem(member, settings, today, settings.timezone),
       settings,
       request,
     ),
-  );
+    everExtended: extendedIds.has(member.id),
+    reminderCount: reminderCounts.get(member.id) ?? 0,
+  }));
 
   const countStatus = (status: MemberStatus) =>
     members.filter((member) => member.status === status).length;
@@ -241,7 +307,10 @@ export async function getDashboardData(): Promise<DashboardData> {
  * to know about. The Row-Level Security policy guarantees the second case even
  * though the explicit tenantId filter is what is written here.
  */
-export async function getMemberDetails(context: TenantContext, memberId: string) {
+export async function getMemberDetails(
+  context: TenantContext,
+  memberId: string,
+) {
   const tenantId = context.tenant.id;
   const request = await requestLocale();
   const settings = await getSettings(tenantId, request.locale);
@@ -262,7 +331,12 @@ export async function getMemberDetails(context: TenantContext, memberId: string)
 
   if (!member) return null;
 
-  const metricsMember = toMemberListItem(member, settings, today, settings.timezone);
+  const metricsMember = toMemberListItem(
+    member,
+    settings,
+    today,
+    settings.timezone,
+  );
   // The same rule as the dashboard's, and for the same reason: this is the
   // drawer, so it is the surface most likely to be handed to a visitor at the
   // church door, and a saved message here would be one press from leaving with

@@ -541,7 +541,6 @@ html[data-recent="hidden"] .recent-card {
   font-size: 0.75rem;
 }
 
-
 /* ---------------------------------------------------------------------------
    The workspace: one main action, then the people to follow up
    --------------------------------------------------------------------------- */
@@ -558,7 +557,6 @@ html[data-recent="hidden"] .recent-card {
    sidebar eats a large share of a laptop screen, so a window query would
    collapse it while it still had room. */
 .followup {
-  container: followup / inline-size;
   margin-bottom: 28px;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -635,180 +633,6 @@ html[data-recent="hidden"] .recent-card {
   font-size: 0.75rem;
 }
 
-.followup__more {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  border-top: 1px solid #eef2f0;
-  color: var(--primary);
-  background: transparent;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.followup__more:hover {
-  background: var(--primary-soft);
-}
-
-/* One column track list shared by the header and every row, so the headings sit
-   exactly over their cells. Start edge is the right in Arabic. */
-.followup-table {
-  display: grid;
-  grid-template-columns:
-    minmax(150px, 1.4fr) minmax(104px, 0.9fr) minmax(88px, 0.7fr)
-    minmax(88px, 0.7fr) minmax(88px, 0.7fr) auto;
-  column-gap: 12px;
-}
-
-/* The header, the list and every row are subgrids of the one table grid, so
-   a column is as wide as its widest cell for all of them at once. Two separate
-   grids with an `auto` column each would size it differently per row. */
-.followup-table > .followup__list,
-.followup-head,
-.followup-row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  padding-inline: 16px;
-}
-
-.followup-table > .followup__list {
-  padding-inline: 0;
-}
-
-.followup-head {
-  padding-block: 9px;
-  border-top: 1px solid #eef2f0;
-  color: var(--text-muted);
-  background: #fafcfb;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-.followup-row__phone,
-.followup-row__last {
-  color: var(--text);
-  font-size: 0.82rem;
-  text-align: start;
-}
-
-.followup-row__last {
-  color: var(--text-muted);
-}
-
-/* Column names live in the header row of the table; the cards have no header,
-   so each cell carries its own name there instead. */
-.cell-label {
-  display: none;
-  color: var(--text-muted);
-  font-size: 0.66rem;
-  font-weight: 650;
-}
-
-.call-button svg {
-  width: 15px;
-  height: 15px;
-}
-
-.followup-row {
-  padding-block: 14px;
-  border-top: 1px solid #eef2f0;
-}
-
-.followup-row:hover {
-  background: #fcfdfd;
-}
-
-.followup-row__person {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-}
-
-.followup-row__person > button {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0;
-  color: var(--text);
-  background: transparent;
-  font-size: 0.97rem;
-  font-weight: 760;
-  line-height: 1.3;
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.followup-row__person > button:hover {
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Phone and last visit sit together under the name as one quiet line. */
-.followup-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  color: var(--text-muted);
-  font-size: 0.74rem;
-}
-
-.followup-row__meta > span + span {
-  position: relative;
-}
-
-.followup-row__meta > span + span::before {
-  content: "";
-  position: absolute;
-  inset-block: 25%;
-  inset-inline-start: -8px;
-  width: 1px;
-  background: #d5dcd9;
-}
-
-/* Status column: the verdict (how late) and the reminder fact, stacked and
-   start-aligned so they read as one block apart from the buttons. */
-.followup-row__reminder {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  color: var(--text-muted);
-  font-size: 0.68rem;
-}
-
-.followup-row__status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.overdue-chip {
-  padding: 4px 12px;
-  border-radius: 999px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  font-size: 0.74rem;
-  font-weight: 720;
-  white-space: nowrap;
-}
-
-.reminded-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 0.68rem;
-}
-
 .reminded-badge {
   display: inline-flex;
   align-items: center;
@@ -825,53 +649,6 @@ html[data-recent="hidden"] .recent-card {
 .reminded-badge svg {
   width: 11px;
   height: 11px;
-}
-
-.followup-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.followup-row__actions .button {
-  min-height: 38px;
-  padding-block: 0;
-  padding-inline: 12px;
-  white-space: nowrap;
-}
-
-/* The follow-up's primary action. Solid green normally; once a reminder has
-   gone out it becomes an outline "resend" so it no longer competes with the
-   status badge but stays pressable. */
-.whatsapp-button {
-  color: #fff;
-  background: var(--primary);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.whatsapp-button:hover {
-  background: var(--primary-hover);
-}
-
-.whatsapp-button.is-resend {
-  border: 1px solid #abd3c8;
-  color: var(--primary);
-  background: #fff;
-}
-
-.whatsapp-button.is-resend:hover {
-  background: var(--primary-soft);
-}
-
-.followup-row__nophone {
-  color: var(--text-muted);
-  font-size: 0.7rem;
-}
-
-.followup-row__nophone a {
-  color: var(--primary);
-  text-decoration: underline;
 }
 
 .followup__empty {
@@ -962,65 +739,6 @@ html[data-recent="hidden"] .recent-card {
   gap: 8px;
 }
 
-@container followup (max-width: 900px) {
-  .followup-head {
-    display: none;
-  }
-
-  .followup-table,
-  .followup-table > .followup__list {
-    display: block;
-  }
-
-  .cell-label {
-    display: block;
-  }
-
-  .followup-row__phone,
-  .followup-row__last,
-  .followup-row__reminder,
-  .followup-row__status {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-  }
-
-  .followup-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      "person person status"
-      "phone last reminder"
-      "actions actions actions";
-    gap: 10px 16px;
-  }
-
-  .followup-row__person {
-    grid-area: person;
-  }
-
-  .followup-row__phone {
-    grid-area: phone;
-  }
-
-  .followup-row__last {
-    grid-area: last;
-  }
-
-  .followup-row__status {
-    grid-area: status;
-  }
-
-  .followup-row__reminder {
-    grid-area: reminder;
-  }
-
-  .followup-row__actions {
-    grid-area: actions;
-    flex-wrap: wrap;
-  }
-}
-
 @media (max-width: 760px) {
   .followup-toolbar {
     padding-inline: 16px;
@@ -1041,26 +759,6 @@ html[data-recent="hidden"] .recent-card {
     padding-inline: 16px;
   }
 
-  .followup-row {
-    padding-inline: 16px;
-  }
-
-  .followup-row__status {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .followup-row__actions .whatsapp-button {
-    flex: 1 1 100%;
-    min-height: 44px;
-    justify-content: center;
-  }
-
-  .followup-row__actions .button--secondary {
-    flex: 1;
-  }
-
   .register-primary {
     width: 100%;
   }
@@ -1070,8 +768,4 @@ html[data-recent="hidden"] .recent-card {
   color: var(--text-muted);
   font-size: 0.76rem;
   font-weight: 650;
-}
-
-.followup-row.is-clickable {
-  cursor: pointer;
 }

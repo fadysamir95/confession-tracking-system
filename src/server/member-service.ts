@@ -364,6 +364,53 @@ export async function undoConfession(
 }
 
 /**
+ * Remove one entry from a member's history — for the attendance recorded by
+ * mistake that is no longer within the undo window.
+ *
+ * Unlike `undoConfession`, which is for the slip of the thumb and refuses
+ * anything old, this is the deliberate correction, so it is reachable only from
+ * the history itself, behind a confirmation. It removes exactly the record named
+ * (found by id *within this tenant and this member*, so another parish's record
+ * reads as absent), then puts the member's "last confession" back to the latest
+ * date that remains, or to none. The audit log notes it as a taking-back.
+ */
+export async function deleteConfessionRecord(
+  context: TenantContext,
+  memberId: string,
+  recordId: string,
+): Promise<void> {
+  assertCapability(context, CAPABILITIES.MANAGE_MEMBERS, "CANNOT_RECORD");
+  const tenantId = context.tenant.id;
+
+  await withTenant(tenantId, async (db) => {
+    const record = await db.confessionRecord.findFirst({
+      where: { id: recordId, tenantId, memberId },
+      select: { id: true },
+    });
+    if (!record) throw new DomainError("RECORD_NOT_FOUND");
+
+    await db.confessionRecord.delete({ where: { id: record.id } });
+    const latest = await db.confessionRecord.findFirst({
+      where: { tenantId, memberId },
+      orderBy: { confessionDate: "desc" },
+      select: { confessionDate: true },
+    });
+    await db.member.update({
+      where: { tenantId_id: { tenantId, id: memberId } },
+      data: { lastConfessionDate: latest?.confessionDate ?? null },
+    });
+    await db.auditLog.create({
+      data: {
+        tenantId,
+        action: AUDIT_ACTIONS.CONFESSION_UNDONE,
+        userId: context.user.id,
+        memberId,
+      },
+    });
+  });
+}
+
+/**
  * Note that the reminder link was opened for a member.
  *
  * Called from the click on the link rather than from any confirmation of
@@ -426,9 +473,42 @@ export async function extendMember(
   days: number,
   today: string,
 ): Promise<void> {
+  await extendMemberTo(context, memberId, addDays(today, days));
+}
+
+/** The furthest a grace may be set, from today. */
+const MAX_EXTENSION_DAYS = 365;
+
+/**
+ * The same grace, ending on a day the priest chose rather than a preset length.
+ *
+ * Held to the same rules as the presets — only ever extends, never shortens —
+ * plus two of its own: the day must be after today (a grace that ends today or
+ * earlier changes nothing and would read as a mistake), and no more than a year
+ * out (a typo in the year would otherwise silence a member's follow-up for
+ * decades).
+ */
+export async function extendMemberUntil(
+  context: TenantContext,
+  memberId: string,
+  until: string,
+  today: string,
+): Promise<void> {
+  if (!isValidIsoDate(until)) throw new DomainError("INVALID_DATE");
+  if (until <= today) throw new DomainError("EXTENSION_NOT_FUTURE");
+  if (until > addDays(today, MAX_EXTENSION_DAYS)) {
+    throw new DomainError("EXTENSION_TOO_FAR");
+  }
+  await extendMemberTo(context, memberId, until);
+}
+
+async function extendMemberTo(
+  context: TenantContext,
+  memberId: string,
+  requested: string,
+): Promise<void> {
   assertCapability(context, CAPABILITIES.MANAGE_MEMBERS, "CANNOT_RECORD");
   const tenantId = context.tenant.id;
-  const requested = addDays(today, days);
 
   await withTenant(tenantId, async (db) => {
     // Read-then-write, both sides carrying the tenant. The read is scoped to

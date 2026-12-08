@@ -19,6 +19,7 @@ const en = {
 
   common: {
     cancel: "Cancel",
+    rowsPerPage: "Rows per page",
     close: "Close",
     back: "Back",
     next: "Next",
@@ -98,6 +99,11 @@ const en = {
   },
 
   nouns: {
+    time: {
+      one: "once",
+      two: "twice",
+      other: "{count} times",
+    } as PluralForms,
     confession: {
       one: "{count} confession",
       other: "{count} confessions",
@@ -304,7 +310,7 @@ const en = {
         overdueDays: "Days past due",
         actions: "Actions",
       },
-      confessed: "Confessed",
+      confessed: "Record attendance",
       notReminded: "Not reminded yet: {count}",
       searchPlaceholder: "Search by name or phone number...",
       clearSearch: "Clear search",
@@ -318,15 +324,16 @@ const en = {
         m5: "5 months",
         m6: "6 months",
         m9: "9 months",
+        m10: "10 months",
+        m11: "11 months",
         y1: "1 year",
       },
       sortBy: "Sort by",
       sorts: {
-        overdueDesc: "Most overdue first",
-        overdueAsc: "Least overdue first",
-        lastOldest: "Last confession – oldest first",
-        lastNewest: "Last confession – newest first",
-        name: "Name – A to Z",
+        overdueDesc: "Needs attention most first",
+        overdueAsc: "Needs attention least first",
+        nameAsc: "Name: A to Z",
+        nameDesc: "Name: Z to A",
       },
       clearFilters: "Reset",
       noMatches: "No one matches the search or filter.",
@@ -339,8 +346,8 @@ const en = {
       alsoNever: "No confession recorded",
     },
     register: {
-      button: "Record a new confession",
-      title: "Record a new confession",
+      button: "Record attendance",
+      title: "Record attendance",
       body: "Search for the person by name or phone number, then choose them.",
       placeholder: "Search by name or phone number",
       suggestions: "Closest to needing follow-up",
@@ -383,7 +390,6 @@ const en = {
 
   members: {
     heading: "Members",
-    body: "Search, filter, and record attendance without leaving the page.",
     searchShortcutLabel: "Focus the member search",
     searchShortcutLead: "Press",
     searchShortcutTrail: "to search",
@@ -396,6 +402,7 @@ const en = {
 
     sortOptions: {
       attention: "Needs attention first",
+      attentionLeast: "Needs attention least first",
       nameAsc: "Name: A → Z",
       nameDesc: "Name: Z → A",
       lastDesc: "Last confession: newest first",
@@ -471,7 +478,7 @@ const en = {
     whatsappTooltip: "Open WhatsApp with no message",
     call: "Call",
     callLabel: "Call {name}",
-    recordConfession: "Confessed",
+    recordConfession: "Record attendance",
     moreActions: "More actions",
     bulk: {
       selected: "{count} selected",
@@ -486,7 +493,12 @@ const en = {
     moreActionsLabel: "More actions for {name}",
     viewDetails: "View details and history",
     editMember: "Edit member",
+    editMemberLabel: "Edit {name}",
     extendBy: "Extend by {days}",
+    extendToDate: "Extend to a specific date…",
+    extendDateLabel: "Extend until",
+    extendApply: "Extend",
+    previouslyExtended: "Extended before",
     emptyTitleQuery: "No members found",
     emptyTitleNoQuery: "No members in this view",
     emptyBodyQuery:
@@ -525,6 +537,8 @@ const en = {
         "Archiving removes this member from the dashboard without deleting their data.",
       archive: "Archive member",
       archivePending: "Archiving…",
+      deleteRecord: "Delete this record",
+      deleteConfirm: "Delete the {date} record from the history? The last confession will be recalculated.",
       timelineLatest: "Latest",
       timelineFirst: "First recorded",
       historyTotal: "Recorded",
@@ -890,9 +904,11 @@ const en = {
     recorded: "Confession recorded.",
     recordedMany: "Recorded attendance for {done} of {total}.",
     confessionUndone: "Confession taken back.",
+    confessionDeleted: "Record removed from the history.",
     archived: "Member archived.",
     restored: "Member restored.",
     extended: "Duration extended by {days} days. They will be due again then.",
+    extendedTo: "Duration extended until {date}. They will be due again after that.",
     extensionRemoved: "Extension taken back.",
     deleted: "Member permanently deleted.",
     passwordChanged: "Password changed. Other sessions were signed out.",
@@ -930,11 +946,14 @@ const en = {
     memberNotFound: "Member not found.",
     activeMemberNotFound: "Active member not found.",
     archivedMemberNotFound: "Archived member not found.",
+    recordNotFound: "That record no longer exists.",
     undoUnavailable:
       "This confession can no longer be taken back. Only the latest one, within {minutes} minutes of recording.",
     duplicateDate: "A confession is already recorded for this date.",
     outOfOrder:
       "The new date cannot be earlier than the latest recorded confession.",
+    extensionNotFuture: "The extension date must be after today.",
+    extensionTooFar: "An extension cannot run more than a year from today.",
     saveMember: "Unable to save member. Please try again.",
     updateMember: "Unable to update member. Please try again.",
     recordConfession: "Unable to record confession. Please try again.",

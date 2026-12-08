@@ -1,9 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { differenceInCalendarDays, formatDate, type SupportedDateFormat } from "@/lib/dates";
+import {
+  differenceInCalendarDays,
+  formatDate,
+  type SupportedDateFormat,
+} from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, formatNumber, formatPlural, intlLocale, type Locale } from "@/lib/i18n";
+import {
+  fill,
+  formatNumber,
+  formatPlural,
+  intlLocale,
+  type Locale,
+} from "@/lib/i18n";
+import { TrashIcon } from "@/components/ui/icons";
 
 /** How many visits show before the rest fold away. */
 const COLLAPSED_COUNT = 5;
@@ -34,33 +45,44 @@ export function ConfessionTimeline({
   dateFormat,
   locale,
   dict,
+  onDelete,
 }: {
   history: Array<{ id: string; confessionDate: string }>;
   intervalDays: number;
   dateFormat: SupportedDateFormat;
   locale: Locale;
   dict: Dictionary;
+  /** When given, each entry gets a delete button that calls it. */
+  onDelete?: (record: { id: string; confessionDate: string }) => void;
 }) {
   const d = dict.members.drawer;
   const [expanded, setExpanded] = useState(false);
 
-  const gaps = history.slice(0, -1).map((record, index) =>
-    differenceInCalendarDays(record.confessionDate, history[index + 1].confessionDate),
-  );
+  const gaps = history
+    .slice(0, -1)
+    .map((record, index) =>
+      differenceInCalendarDays(
+        record.confessionDate,
+        history[index + 1].confessionDate,
+      ),
+    );
   const average = gaps.length
     ? Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length)
     : null;
 
   // Folding away a single entry would save nothing and cost a click.
   const foldable = history.length > COLLAPSED_COUNT + 1;
-  const shown = foldable && !expanded ? history.slice(0, COLLAPSED_COUNT) : history;
+  const shown =
+    foldable && !expanded ? history.slice(0, COLLAPSED_COUNT) : history;
 
   return (
     <div className="timeline-block">
       <div className="timeline-summary">
         <div>
           <span>{d.historyTotal}</span>
-          <strong>{formatPlural(history.length, locale, dict.nouns.confession)}</strong>
+          <strong>
+            {formatPlural(history.length, locale, dict.nouns.confession)}
+          </strong>
         </div>
         {average !== null ? (
           <div>
@@ -75,27 +97,52 @@ export function ConfessionTimeline({
           const gap = index < gaps.length ? gaps[index] : null;
           const long = gap !== null && gap > intervalDays;
           return (
-            <li key={record.id} className={index === 0 ? "is-latest" : undefined}>
+            <li
+              key={record.id}
+              className={index === 0 ? "is-latest" : undefined}
+            >
               <div className="timeline__date">
                 <strong>
-                  {formatDate(record.confessionDate, dateFormat, locale, dict.dates.noRecord)}
+                  {formatDate(
+                    record.confessionDate,
+                    dateFormat,
+                    locale,
+                    dict.dates.noRecord,
+                  )}
                 </strong>
                 <span>{weekday(record.confessionDate, locale)}</span>
                 {index === 0 ? <em>{d.timelineLatest}</em> : null}
+                {onDelete ? (
+                  <button
+                    type="button"
+                    className="timeline__delete"
+                    onClick={() => onDelete(record)}
+                    title={d.deleteRecord}
+                    aria-label={d.deleteRecord}
+                  >
+                    <TrashIcon />
+                  </button>
+                ) : null}
               </div>
               {gap !== null ? (
                 <span
                   className={`timeline__gap${long ? " is-long" : ""}`}
                   title={
                     long
-                      ? fill(d.gapLong, { days: formatPlural(intervalDays, locale, dict.days) })
+                      ? fill(d.gapLong, {
+                          days: formatPlural(intervalDays, locale, dict.days),
+                        })
                       : undefined
                   }
                 >
                   <span className="visually-hidden">
-                    {fill(d.gapBetween, { days: formatPlural(gap, locale, dict.days) })}
+                    {fill(d.gapBetween, {
+                      days: formatPlural(gap, locale, dict.days),
+                    })}
                   </span>
-                  <span aria-hidden="true">{formatPlural(gap, locale, dict.days)}</span>
+                  <span aria-hidden="true">
+                    {formatPlural(gap, locale, dict.days)}
+                  </span>
                 </span>
               ) : (
                 <span className="timeline__first">{d.timelineFirst}</span>

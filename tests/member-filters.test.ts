@@ -81,6 +81,10 @@ describe("member search, filter, and sort", () => {
   });
 
   it("sorts names in both directions", () => {
+    // "Least needing attention first" is the exact opposite of the default.
+    const most = sortMembers(members, "ATTENTION").map((m) => m.name);
+    const least = sortMembers(members, "ATTENTION_LEAST").map((m) => m.name);
+    expect(least).toEqual([...most].reverse());
     expect(sortMembers(members, "NAME_ASC")[0]?.name).toBe("Ámira Khalil");
     expect(sortMembers(members, "NAME_DESC")[0]?.name).toBe("Peter John");
   });

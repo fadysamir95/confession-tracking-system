@@ -9,6 +9,7 @@ import {
   WhatsAppIcon,
 } from "@/components/ui/icons";
 import { foldDigits } from "@/lib/text-fold";
+import { ExtendUntilForm } from "@/components/members/extend-until-form";
 import type { MemberStatus } from "@/lib/constants";
 import { EXTENSION_PRESETS } from "@/lib/constants";
 import { formatDate, type SupportedDateFormat } from "@/lib/dates";
@@ -222,6 +223,8 @@ export function FollowUpActions({
         <ExtendMenu
           disabled={extending}
           onExtend={extend}
+          memberId={member.id}
+          onMessage={showMessage}
           label={on ? m.extend : undefined}
           tooltip={m.extendTooltip}
           menuLabel={m.extendMenu}
@@ -250,6 +253,8 @@ export function FollowUpActions({
 function ExtendMenu({
   disabled,
   onExtend,
+  memberId,
+  onMessage,
   label,
   tooltip,
   menuLabel,
@@ -258,6 +263,8 @@ function ExtendMenu({
 }: {
   disabled: boolean;
   onExtend: (days: number) => void;
+  memberId: string;
+  onMessage: (message: string) => void;
   label?: string;
   tooltip: string;
   menuLabel: string;
@@ -265,6 +272,7 @@ function ExtendMenu({
   locale: Locale;
 }) {
   const [open, setOpen] = useState(false);
+  const [pickingDate, setPickingDate] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
@@ -310,19 +318,43 @@ function ExtendMenu({
           role="menu"
           aria-label={menuLabel}
         >
-          {EXTENSION_PRESETS.map((days) => (
-            <button
-              key={days}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onExtend(days);
+          {pickingDate ? (
+            <ExtendUntilForm
+              memberId={memberId}
+              dict={dict}
+              onCancel={() => setPickingDate(false)}
+              onDone={(message, ok) => {
+                if (ok) {
+                  setOpen(false);
+                  setPickingDate(false);
+                }
+                onMessage(message);
               }}
-            >
-              {formatPlural(days, locale, dict.days)}
-            </button>
-          ))}
+            />
+          ) : (
+            <>
+              {EXTENSION_PRESETS.map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    onExtend(days);
+                  }}
+                >
+                  {formatPlural(days, locale, dict.days)}
+                </button>
+              ))}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setPickingDate(true)}
+              >
+                {dict.members.extendToDate}
+              </button>
+            </>
+          )}
         </div>
       ) : null}
     </div>

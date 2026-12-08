@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { getMemberDetailsAction } from "@/app/actions/auth-actions";
-import { archiveMemberAction } from "@/app/actions/member-actions";
+import { requestEditMember } from "@/lib/ui-events";
+import { useRouter } from "next/navigation";
+import {
+  archiveMemberAction,
+  deleteConfessionRecordAction,
+} from "@/app/actions/member-actions";
 import { formatDate } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatPlural, type Locale } from "@/lib/i18n";
@@ -11,7 +15,6 @@ import type { MemberDetails } from "@/lib/member-view-types";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   ArchiveIcon,
-  CheckIcon,
   CloseIcon,
   EditIcon,
   ShieldIcon,
@@ -44,6 +47,7 @@ export function MemberDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
   const d = dict.members.drawer;
 
   useEffect(() => {
@@ -70,6 +74,26 @@ export function MemberDrawer({
 
   function closeDialog() {
     dialogRef.current?.close();
+  }
+
+  function handleDeleteRecord(record: { id: string; confessionDate: string }) {
+    if (!details) return;
+    const label = formatDate(record.confessionDate, details.dateFormat, locale);
+    if (!window.confirm(fill(d.deleteConfirm, { date: label }))) return;
+
+    startTransition(async () => {
+      const result = await deleteConfessionRecordAction({
+        memberId: details.id,
+        recordId: record.id,
+      });
+      onMessage(result.message);
+      if (!result.ok) return;
+      // Re-read the person so the history, the last date and the status on screen
+      // are the server's, then bring the lists behind the panel up to date.
+      const fresh = await getMemberDetailsAction(details.id);
+      if (fresh.ok && fresh.data) setDetails(fresh.data);
+      router.refresh();
+    });
   }
 
   function handleArchive() {
@@ -115,14 +139,19 @@ export function MemberDrawer({
           </div>
           <div className="drawer-header__tools">
             {details ? (
-              <Link
+              <button
+                type="button"
                 className="icon-button"
-                href={`/members/${details.id}/edit`}
                 title={d.edit}
                 aria-label={d.edit}
+                onClick={() => {
+                  // The edit panel opens over the list; this one steps aside.
+                  closeDialog();
+                  requestEditMember(details.id);
+                }}
               >
                 <EditIcon />
-              </Link>
+              </button>
             ) : null}
             <button
               className="icon-button"
@@ -164,7 +193,7 @@ export function MemberDrawer({
                     })
                   }
                 >
-                  <CheckIcon /> {d.record}
+                  {d.record}
                 </button>
               </div>
 
@@ -267,6 +296,7 @@ export function MemberDrawer({
                     dateFormat={details.dateFormat}
                     locale={locale}
                     dict={dict}
+                    onDelete={handleDeleteRecord}
                   />
                 ) : (
                   <div className="form-alert">{d.historyEmpty}</div>

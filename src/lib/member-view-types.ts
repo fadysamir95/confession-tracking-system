@@ -20,6 +20,18 @@ export type DashboardMember = MemberListItem & {
    * be wrong for — which is why this one is not filtered by status.
    */
   whatsappUrl: string | null;
+  /**
+   * Whether this person has ever been given extra time, in any past period.
+   * `activeExtension` says only that one is in force now; this keeps the memory
+   * of earlier ones, so the priest can see who tends to need it.
+   */
+  everExtended?: boolean;
+  /**
+   * How many times the reminder has been opened for this person in the current
+   * period — since they last came — or 0. Counted from the audit log, one entry
+   * per opening.
+   */
+  reminderCount?: number;
 };
 
 export interface MemberDetails extends DashboardMember {

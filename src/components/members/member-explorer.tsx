@@ -26,6 +26,10 @@ import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
 import { getInitials } from "@/lib/utils";
+import {
+  DEFAULT_PAGE_SIZE,
+  PageSizeSelect,
+} from "@/components/ui/page-size-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -37,6 +41,11 @@ import {
 } from "@/components/ui/icons";
 import { AddMemberDrawer } from "@/components/members/add-member-drawer";
 import { MemberDrawer } from "@/components/members/member-drawer";
+import {
+  dueDescription,
+  MemberCoreCells,
+  MemberCoreHead,
+} from "@/components/members/member-row-cells";
 import { ContactButtons } from "@/components/members/contact-buttons";
 import { MemberActionsMenu } from "@/components/members/member-actions-menu";
 import { useMemberFilter } from "@/components/dashboard/member-filter-context";
@@ -46,26 +55,7 @@ import {
 } from "@/components/members/record-confession-dialog";
 import type { MemberFilter } from "@/lib/member-filters";
 import { scrollIntoView } from "@/lib/scroll";
-
-const PAGE_SIZE = 15;
-
-function dueDescription(
-  member: DashboardMember,
-  locale: Locale,
-  dict: Dictionary,
-): string {
-  if (member.status === "OVERDUE") {
-    return fill(dict.phrases.overdue, {
-      days: formatPlural(member.daysOverdue, locale, dict.days),
-    });
-  }
-  if (member.status === "NEVER_RECORDED" || member.daysRemaining === null) {
-    return dict.dashboard.stats.noRecordBody;
-  }
-  return fill(dict.phrases.remaining, {
-    days: formatPlural(member.daysRemaining, locale, dict.days),
-  });
-}
+import { OPEN_ADD_MEMBER, OPEN_EDIT_MEMBER } from "@/lib/ui-events";
 
 function recordTarget(
   member: DashboardMember,
@@ -103,7 +93,7 @@ export function MemberExplorer({
 }) {
   const { filter, setFilter } = useMemberFilter();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<(typeof MEMBER_SORTS)[number]>("ATTENTION");
+  const [sort, setSort] = useState<(typeof MEMBER_SORTS)[number]>("NAME_ASC");
   const [recordTargetState, setRecordTargetState] =
     useState<RecordTarget | null>(null);
   const [drawerMemberId, setDrawerMemberId] = useState<string | null>(null);
@@ -111,7 +101,9 @@ export function MemberExplorer({
   // Ticked rows, and the two-step "record attendance" confirmation.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [recording, startRecording] = useTransition();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const m = dict.members;
@@ -158,18 +150,24 @@ export function MemberExplorer({
       ),
     [members, query, filter, sort, locale],
   );
-  const pageCount = Math.max(1, Math.ceil(visibleMembers.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(visibleMembers.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageMembers = visibleMembers.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
   );
 
   // The "N" shortcut (see DashboardShortcuts) asks for the add panel by event.
   useEffect(() => {
     const open = () => setAddOpen(true);
-    window.addEventListener("open-add-member", open);
-    return () => window.removeEventListener("open-add-member", open);
+    const edit = (event: Event) =>
+      setEditId((event as CustomEvent<{ id: string }>).detail.id);
+    window.addEventListener(OPEN_ADD_MEMBER, open);
+    window.addEventListener(OPEN_EDIT_MEMBER, edit);
+    return () => {
+      window.removeEventListener(OPEN_ADD_MEMBER, open);
+      window.removeEventListener(OPEN_EDIT_MEMBER, edit);
+    };
   }, []);
 
   useEffect(() => {
@@ -196,6 +194,21 @@ export function MemberExplorer({
   const selectedMembers = visibleMembers.filter((member) =>
     selected.has(member.id),
   );
+  // The person being edited, in the shape the form takes. A custom interval is
+  // the member's own number; a default one is left blank so it keeps following
+  // the parish setting.
+  const editingMember = members.find((member) => member.id === editId);
+  const editing = editingMember
+    ? {
+        id: editingMember.id,
+        name: editingMember.name,
+        phone: editingMember.phone,
+        confessionIntervalDays: editingMember.hasCustomInterval
+          ? editingMember.effectiveIntervalDays
+          : null,
+        administrativeNote: editingMember.administrativeNote ?? null,
+      }
+    : undefined;
   const pageSelectedCount = pageMembers.filter((member) =>
     selected.has(member.id),
   ).length;
@@ -251,7 +264,6 @@ export function MemberExplorer({
       <div className="section-heading members-section__heading">
         <div>
           <h2 id="members-heading">{m.heading}</h2>
-          <p>{m.body}</p>
         </div>
         <div className="members-section__links">
           <button
@@ -456,11 +468,7 @@ export function MemberExplorer({
                         onChange={togglePage}
                       />
                     </th>
-                    <th>{m.columns.name}</th>
-                    <th>{m.columns.status}</th>
-                    <th>{m.columns.last}</th>
-                    <th>{m.columns.limit}</th>
-                    <th>{m.columns.nextDue}</th>
+                    <MemberCoreHead dict={dict} />
                     <th>
                       <span className="visually-hidden">
                         {m.columns.actions}
@@ -497,81 +505,21 @@ export function MemberExplorer({
                           onChange={() => toggleMember(member.id)}
                         />
                       </td>
-                      <td>
-                        <div className="person-cell">
-                          <span
-                            className="avatar avatar--small"
-                            aria-hidden="true"
-                          >
-                            {getInitials(member.name)}
-                          </span>
-                          <div>
-                            <button
-                              className="member-name-button"
-                              type="button"
-                              onClick={() => setDrawerMemberId(member.id)}
-                              title={m.viewDetails}
-                            >
-                              {member.name}
-                            </button>
-                            {member.phone ? (
-                              <a
-                                className="phone-link"
-                                href={`tel:${member.phone}`}
-                              >
-                                {member.phone}
-                              </a>
-                            ) : (
-                              <span className="muted-value">{m.noPhone}</span>
-                            )}
-                            {member.administrativeNote ? (
-                              <span
-                                className="member-note"
-                                title={member.administrativeNote}
-                              >
-                                {member.administrativeNote}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge status={member.status} dict={dict} />
-                        <small className="due-description">
-                          {dueDescription(member, locale, dict)}
-                        </small>
-                      </td>
-                      <td>
-                        {formatDate(
-                          member.lastConfessionDate,
-                          dateFormat,
-                          locale,
-                          dict.dates.noRecord,
-                        )}
-                      </td>
-                      <td>
-                        <span className="limit-value">
-                          {formatPlural(
-                            member.effectiveIntervalDays,
-                            locale,
-                            dict.days,
-                          )}
-                        </span>
-                        {member.hasCustomInterval ? (
-                          <small>{m.custom}</small>
-                        ) : null}
-                      </td>
-                      <td>
-                        {formatDate(
-                          member.nextDueDate,
-                          dateFormat,
-                          locale,
-                          dict.dates.noRecord,
-                        )}
-                      </td>
+                      <MemberCoreCells
+                        member={member}
+                        onOpen={() => setDrawerMemberId(member.id)}
+                        dateFormat={dateFormat}
+                        locale={locale}
+                        dict={dict}
+                      />
                       <td>
                         <div className="row-actions">
-                          <ContactButtons member={member} dict={dict} />
+                          <ContactButtons
+                            member={member}
+                            dateFormat={dateFormat}
+                            locale={locale}
+                            dict={dict}
+                          />
                           <button
                             className="button button--small button--primary register-button"
                             type="button"
@@ -581,7 +529,7 @@ export function MemberExplorer({
                               )
                             }
                           >
-                            <CheckIcon /> {m.recordConfession}
+                            {m.recordConfession}
                           </button>
                           <MemberActionsMenu
                             member={member}
@@ -664,7 +612,12 @@ export function MemberExplorer({
                     </div>
                   </div>
                   <div className="member-card__actions">
-                    <ContactButtons member={member} dict={dict} />
+                    <ContactButtons
+                      member={member}
+                      dateFormat={dateFormat}
+                      locale={locale}
+                      dict={dict}
+                    />
                     <button
                       className="button button--primary register-button"
                       type="button"
@@ -674,7 +627,7 @@ export function MemberExplorer({
                         )
                       }
                     >
-                      <CheckIcon /> {m.recordConfession}
+                      {m.recordConfession}
                     </button>
                     <MemberActionsMenu
                       member={member}
@@ -690,6 +643,15 @@ export function MemberExplorer({
             </div>
 
             <div className="pagination">
+              <PageSizeSelect
+                value={pageSize}
+                onChange={(size) => {
+                  setPageSize(size);
+                  resetToFirstPage();
+                }}
+                locale={locale}
+                dict={dict}
+              />
               <button
                 className="button button--secondary button--small"
                 type="button"
@@ -751,6 +713,20 @@ export function MemberExplorer({
         locale={locale}
         dict={dict}
       />
+      <AddMemberDrawer
+        open={editId !== null}
+        member={editing}
+        onClose={() => setEditId(null)}
+        onSaved={() => {
+          setEditId(null);
+          setToast(dict.dashboard.updated);
+        }}
+        defaultIntervalDays={defaultIntervalDays}
+        today={today}
+        locale={locale}
+        dict={dict}
+      />
+
       <AddMemberDrawer
         open={addOpen}
         onClose={() => setAddOpen(false)}

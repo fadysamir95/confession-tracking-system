@@ -4,15 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/action-state";
 import { CAPABILITIES } from "@/lib/constants";
-import { getTodayInTimeZone } from "@/lib/dates";
+import { formatDate, getTodayInTimeZone } from "@/lib/dates";
 import { getRequestLocale } from "@/lib/i18n-server";
 import {
   extendMemberSchema,
+  extendUntilSchema,
   firstValidationFailure,
   formDataToObject,
   memberCreateSchema,
   memberIdSchema,
   memberUpdateSchema,
+  deleteRecordSchema,
   recordConfessionSchema,
   recordManySchema,
   undoConfessionSchema,
@@ -21,7 +23,9 @@ import { requireCapability } from "@/server/auth";
 import {
   archiveMember,
   createMember,
+  deleteConfessionRecord,
   extendMember,
+  extendMemberUntil,
   markReminderSent,
   permanentlyDeleteMember,
   recordConfession,
@@ -134,6 +138,26 @@ export async function createMemberInlineAction(input: {
   }
 }
 
+/** The edit form, submitted from the side panel: answers instead of redirecting. */
+export async function updateMemberPanelAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = memberUpdateSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    await updateMember(context, parsed.data);
+    refreshMemberViews();
+    return { ok: true, message: "" };
+  } catch (error) {
+    return failureState(error, "updateMember");
+  }
+}
+
 export async function updateMemberAction(
   _previousState: ActionState,
   formData: FormData,
@@ -209,6 +233,26 @@ export async function recordManyConfessionsAction(input: {
   return { ...state, ok: done > 0 };
 }
 
+/** Remove one entry from a person's history (a mistaken attendance). */
+export async function deleteConfessionRecordAction(input: {
+  memberId: string;
+  recordId: string;
+}): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = deleteRecordSchema.safeParse(input);
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    await deleteConfessionRecord(context, parsed.data.memberId, parsed.data.recordId);
+    refreshMemberViews();
+    return confirmationState("confessionDeleted");
+  } catch (error) {
+    return failureState(error, "recordConfession");
+  }
+}
+
 export async function undoConfessionAction(input: {
   memberId: string;
   confessionDate: string;
@@ -253,6 +297,35 @@ export async function markReminderSentAction(memberId: string): Promise<void> {
     refreshMemberViews();
   } catch {
     // As above: the message is already on its way. See the note above.
+  }
+}
+
+/** Extend a member's grace to a day the priest typed in. */
+export async function extendMemberUntilAction(input: {
+  memberId: string;
+  date: string;
+}): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = extendUntilSchema.safeParse(input);
+  if (!parsed.success) {
+    return validationFailure(firstValidationFailure(parsed.error));
+  }
+
+  try {
+    const locale = await getRequestLocale();
+    const settings = await getSettings(context.tenant.id, locale);
+    await extendMemberUntil(
+      context,
+      parsed.data.memberId,
+      parsed.data.date,
+      getTodayInTimeZone(settings.timezone),
+    );
+    refreshMemberViews();
+    return confirmationState("extendedTo", {
+      date: formatDate(parsed.data.date, settings.dateFormat, locale),
+    });
+  } catch (error) {
+    return failureState(error, "extendMember");
   }
 }
 

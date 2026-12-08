@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma, withTenant } from "@/server/db";
 import { AUDIT_ACTIONS } from "@/lib/constants";
 import { DomainError } from "@/server/errors";
-import { recordConfession, undoConfession } from "@/server/member-service";
+import { deleteConfessionRecord, recordConfession, undoConfession } from "@/server/member-service";
 import type { TenantContext } from "@/server/auth";
 import { resetDatabase, seedTenant } from "./harness";
 
@@ -50,6 +50,50 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await resetDatabase(prisma);
+});
+
+describe("deleteConfessionRecord", () => {
+  const recordIds = (context: TenantContext, id: string) =>
+    withTenant(context.tenant.id, async (db) =>
+      (await db.confessionRecord.findMany({
+        where: { memberId: id },
+        orderBy: { confessionDate: "asc" },
+      })).map((r) => ({ id: r.id, date: r.confessionDate })),
+    );
+
+  it("removes an old entry and keeps the latest date", async () => {
+    const id = await seedMember(parish, null);
+    await recordConfession(parish, id, "2026-09-10", TODAY);
+    await recordConfession(parish, id, "2026-10-20", TODAY);
+    const [older] = await recordIds(parish, id);
+
+    await deleteConfessionRecord(parish, id, older.id);
+
+    expect(await lastDate(parish, id)).toBe("2026-10-20");
+    expect((await recordIds(parish, id)).map((r) => r.date)).toEqual(["2026-10-20"]);
+  });
+
+  it("puts the last date back to the one before when the latest is removed", async () => {
+    const id = await seedMember(parish, null);
+    await recordConfession(parish, id, "2026-09-10", TODAY);
+    await recordConfession(parish, id, "2026-10-20", TODAY);
+    const records = await recordIds(parish, id);
+
+    await deleteConfessionRecord(parish, id, records[1].id);
+    expect(await lastDate(parish, id)).toBe("2026-09-10");
+
+    await deleteConfessionRecord(parish, id, records[0].id);
+    expect(await lastDate(parish, id)).toBeNull();
+  });
+
+  it("cannot reach another parish's record", async () => {
+    const theirs = await seedMember(otherParish, "2026-10-01");
+    const [record] = await recordIds(otherParish, theirs);
+    await expect(deleteConfessionRecord(parish, theirs, record.id)).rejects.toBeInstanceOf(
+      DomainError,
+    );
+    expect(await lastDate(otherParish, theirs)).toBe("2026-10-01");
+  });
 });
 
 describe("undoConfession", () => {

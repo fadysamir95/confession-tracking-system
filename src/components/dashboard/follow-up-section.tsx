@@ -1,33 +1,34 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { markReminderSentAction } from "@/app/actions/member-actions";
-import { formatDate, type SupportedDateFormat } from "@/lib/dates";
+import { type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { fill, formatNumber, formatPlural, type Locale } from "@/lib/i18n";
+import { fill, formatNumber, type Locale } from "@/lib/i18n";
 import type { DashboardMember } from "@/lib/member-view-types";
-import { useMemberFilter } from "@/components/dashboard/member-filter-context";
-import { foldDigits } from "@/lib/text-fold";
-import { searchMembers } from "@/lib/member-filters";
-import { getInitials } from "@/lib/utils";
 import {
-  BellIcon,
-  CheckIcon,
+  DEFAULT_PAGE_SIZE,
+  PageSizeSelect,
+} from "@/components/ui/page-size-select";
+import { useMemberFilter } from "@/components/dashboard/member-filter-context";
+import { searchMembers } from "@/lib/member-filters";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CloseIcon,
-  PhoneIcon,
   SearchIcon,
 } from "@/components/ui/icons";
 import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { MemberActionsMenu } from "@/components/members/member-actions-menu";
+import { ContactButtons } from "@/components/members/contact-buttons";
+import {
+  MemberCoreCells,
+  MemberCoreHead,
+} from "@/components/members/member-row-cells";
 import { MemberDrawer } from "@/components/members/member-drawer";
 import {
   RecordConfessionDialog,
   type RecordTarget,
 } from "@/components/members/record-confession-dialog";
-
-/** How many rows show before "show more", so a long list does not bury the page. */
-const PAGE_SIZE = 10;
 
 /**
  * "Overdue by N months" thresholds, in days. The number compared is the
@@ -42,18 +43,20 @@ const DURATION_OPTIONS = [
   { key: "m5", days: 150 },
   { key: "m6", days: 180 },
   { key: "m9", days: 270 },
+  { key: "m10", days: 300 },
+  { key: "m11", days: 330 },
   { key: "y1", days: 365 },
 ] as const;
 
 const FOLLOW_UP_SORTS = [
   "overdueDesc",
   "overdueAsc",
-  "lastOldest",
-  "lastNewest",
-  "name",
+  "nameAsc",
+  "nameDesc",
 ] as const;
 type FollowUpSort = (typeof FOLLOW_UP_SORTS)[number];
 
+/** Everyone here is past their limit, so "needs attention" is simply "how far past". */
 function sortFollowUp(
   members: DashboardMember[],
   sort: FollowUpSort,
@@ -61,8 +64,6 @@ function sortFollowUp(
 ): DashboardMember[] {
   const byName = (a: DashboardMember, b: DashboardMember) =>
     a.name.localeCompare(b.name, locale);
-  // A missing last date sorts as the oldest possible.
-  const last = (m: DashboardMember) => m.lastConfessionDate ?? "";
   const sorted = [...members];
   switch (sort) {
     case "overdueDesc":
@@ -73,16 +74,10 @@ function sortFollowUp(
       return sorted.sort(
         (a, b) => a.daysOverdue - b.daysOverdue || byName(a, b),
       );
-    case "lastOldest":
-      return sorted.sort(
-        (a, b) => last(a).localeCompare(last(b)) || byName(a, b),
-      );
-    case "lastNewest":
-      return sorted.sort(
-        (a, b) => last(b).localeCompare(last(a)) || byName(a, b),
-      );
-    case "name":
+    case "nameAsc":
       return sorted.sort(byName);
+    case "nameDesc":
+      return sorted.sort((a, b) => byName(b, a));
   }
 }
 
@@ -127,7 +122,8 @@ export function FollowUpSection({
   const [query, setQuery] = useState("");
   const [duration, setDuration] = useState("");
   const [sort, setSort] = useState<FollowUpSort>("overdueDesc");
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const f = dict.dashboard.followUp;
   const totalOverdue = members.length;
 
@@ -141,6 +137,12 @@ export function FollowUpSection({
     );
     return sortFollowUp(matched, sort, locale);
   }, [members, query, duration, sort, locale]);
+  const pageCount = Math.max(1, Math.ceil(shown.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pageMembers = shown.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
   const filtering =
     query.trim() !== "" || duration !== "" || sort !== "overdueDesc";
 
@@ -148,7 +150,7 @@ export function FollowUpSection({
     setQuery("");
     setDuration("");
     setSort("overdueDesc");
-    setVisible(PAGE_SIZE);
+    setPage(1);
   }
 
   // Shown, as a plain count, so the priest knows how many are still unasked.
@@ -199,7 +201,7 @@ export function FollowUpSection({
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
-                setVisible(PAGE_SIZE);
+                setPage(1);
               }}
               placeholder={f.searchPlaceholder}
               aria-label={f.searchPlaceholder}
@@ -220,7 +222,7 @@ export function FollowUpSection({
               value={duration}
               onChange={(event) => {
                 setDuration(event.target.value);
-                setVisible(PAGE_SIZE);
+                setPage(1);
               }}
             >
               <option value="">{f.anyDuration}</option>
@@ -235,7 +237,10 @@ export function FollowUpSection({
             <span>{f.sortBy}</span>
             <select
               value={sort}
-              onChange={(event) => setSort(event.target.value as FollowUpSort)}
+              onChange={(event) => {
+                setSort(event.target.value as FollowUpSort);
+                setPage(1);
+              }}
             >
               {FOLLOW_UP_SORTS.map((option) => (
                 <option key={option} value={option}>
@@ -261,149 +266,109 @@ export function FollowUpSection({
       ) : null}
 
       {shown.length ? (
-        <div className="followup-table">
-          <div className="followup-head" aria-hidden="true">
-            <span>{f.columns.name}</span>
-            <span>{f.columns.phone}</span>
-            <span>{f.columns.lastConfession}</span>
-            <span>{f.columns.reminder}</span>
-            <span>{f.columns.overdueDays}</span>
-            <span>{f.columns.actions}</span>
-          </div>
-          <ul className="followup__list">
-            {shown.slice(0, visible).map((member) => {
-              const reminded = member.reminderSentOn;
-              return (
-                // The whole row opens the details, as in the people table; a click
-                // that lands on a link, button or menu item is theirs, not the row's.
-                <li
-                  key={member.id}
-                  className="followup-row is-clickable"
-                  onClick={(event) => {
-                    if (
-                      (event.target as HTMLElement).closest(
-                        "a, button, input, label",
+        <div className="members-table-wrap">
+          <table className="members-table">
+            <thead>
+              <tr>
+                <MemberCoreHead dict={dict} />
+                <th>
+                  <span className="visually-hidden">{f.columns.actions}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageMembers.map((member) => {
+                return (
+                  // The whole row opens the details, as in the people table; a
+                  // click on a link, button or menu item is theirs, not the row's.
+                  <tr
+                    key={member.id}
+                    className="is-clickable is-overdue"
+                    onClick={(event) => {
+                      if (
+                        (event.target as HTMLElement).closest(
+                          "a, button, input, label",
+                        )
                       )
-                    )
-                      return;
-                    setDrawerId(member.id);
-                  }}
-                >
-                  <div className="followup-row__person">
-                    <span className="avatar" aria-hidden="true">
-                      {getInitials(member.name)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDrawerId(member.id)}
-                    >
-                      {member.name}
-                    </button>
-                  </div>
-
-                  <div className="followup-row__phone">
-                    <span className="cell-label">{f.columns.phone}</span>
-                    <span dir="ltr">{member.phone ?? "—"}</span>
-                  </div>
-
-                  <div className="followup-row__last">
-                    <span className="cell-label">
-                      {f.columns.lastConfession}
-                    </span>
-                    <span>
-                      {formatDate(
-                        member.lastConfessionDate,
-                        dateFormat,
-                        locale,
-                        dict.dates.noRecord,
-                      )}
-                    </span>
-                  </div>
-
-                  {/* Reminder history, kept apart from the button that sends one:
-                    empty until a reminder has gone out. */}
-                  <div className="followup-row__reminder">
-                    <span className="cell-label">{f.columns.reminder}</span>
-                    {reminded ? (
-                      <>
-                        <span className="reminded-badge">
-                          <CheckIcon /> {f.reminded}
-                        </span>
-                        <small>
-                          {formatDate(reminded, dateFormat, locale)}
-                        </small>
-                      </>
-                    ) : null}
-                  </div>
-
-                  <div className="followup-row__status">
-                    <span className="cell-label">{f.columns.overdueDays}</span>
-                    <span className="overdue-chip">
-                      {formatPlural(member.daysOverdue, locale, dict.days)}
-                    </span>
-                  </div>
-
-                  <div className="followup-row__actions">
-                    {member.reminderUrl ? (
-                      <a
-                        className={`button whatsapp-button${reminded ? " is-resend" : ""}`}
-                        href={member.reminderUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => void markReminderSentAction(member.id)}
-                      >
-                        <BellIcon /> {reminded ? f.resend : f.remindWhatsapp}
-                      </a>
-                    ) : (
-                      // No link means no usable number: say which, and where to fix it.
-                      <span className="followup-row__nophone">
-                        {member.phone ? f.invalidPhone : f.noPhone}{" "}
-                        <Link href={`/members/${member.id}/edit`}>
-                          {f.addPhone}
-                        </Link>
-                      </span>
-                    )}
-                    {member.phone ? (
-                      <a
-                        className="button button--secondary call-button"
-                        href={`tel:${foldDigits(member.phone).replace(/[^\d+]/g, "")}`}
-                      >
-                        <PhoneIcon /> {f.call}
-                      </a>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="button button--secondary"
-                      onClick={() => setTarget(recordTargetFor(member))}
-                    >
-                      {f.confessed}
-                    </button>
-                    <MemberActionsMenu
+                        return;
+                      setDrawerId(member.id);
+                    }}
+                  >
+                    <MemberCoreCells
                       member={member}
-                      onOpenDetails={() => setDrawerId(member.id)}
-                      onMessage={showMessage}
+                      onOpen={() => setDrawerId(member.id)}
                       dateFormat={dateFormat}
                       locale={locale}
                       dict={dict}
                     />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+
+                    <td>
+                      <div className="row-actions">
+                        <ContactButtons
+                          member={member}
+                          dateFormat={dateFormat}
+                          locale={locale}
+                          dict={dict}
+                        />
+                        <button
+                          type="button"
+                          className="button button--small button--primary register-button"
+                          onClick={() => setTarget(recordTargetFor(member))}
+                        >
+                          {f.confessed}
+                        </button>
+                        <MemberActionsMenu
+                          member={member}
+                          onOpenDetails={() => setDrawerId(member.id)}
+                          onMessage={showMessage}
+                          dateFormat={dateFormat}
+                          locale={locale}
+                          dict={dict}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : null}
 
-      {shown.length > visible ? (
-        <button
-          type="button"
-          className="followup__more"
-          onClick={() => setVisible((n) => n + PAGE_SIZE)}
-        >
-          {fill(f.showMore, {
-            count: formatNumber(shown.length - visible, locale),
-          })}
-        </button>
+      {shown.length > DEFAULT_PAGE_SIZE ? (
+        <div className="pagination">
+          <PageSizeSelect
+            value={pageSize}
+            onChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            locale={locale}
+            dict={dict}
+          />
+          <button
+            className="button button--secondary button--small"
+            type="button"
+            onClick={() => setPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeftIcon /> {dict.common.previous}
+          </button>
+          <span>
+            {fill(dict.members.pageOf, {
+              current: formatNumber(currentPage, locale),
+              total: formatNumber(pageCount, locale),
+            })}
+          </span>
+          <button
+            className="button button--secondary button--small"
+            type="button"
+            onClick={() => setPage(Math.min(pageCount, currentPage + 1))}
+            disabled={currentPage === pageCount}
+          >
+            {dict.common.next} <ChevronRightIcon />
+          </button>
+        </div>
       ) : null}
 
       {!members.length ? <p className="followup__empty">{f.empty}</p> : null}

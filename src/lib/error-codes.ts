@@ -49,7 +49,10 @@ export const ERROR_CODES = [
   "FUTURE_DATE",
   "DUPLICATE_DATE",
   "DATE_OUT_OF_ORDER",
+  "EXTENSION_NOT_FUTURE",
+  "EXTENSION_TOO_FAR",
   "UNDO_UNAVAILABLE",
+  "RECORD_NOT_FOUND",
 
   // Credentials and sessions.
   "INVALID_CREDENTIALS",
@@ -101,7 +104,10 @@ const CODE_TO_MESSAGE: Record<ErrorCode, ErrorFallback> = {
   FUTURE_DATE: "futureDate",
   DUPLICATE_DATE: "duplicateDate",
   DATE_OUT_OF_ORDER: "outOfOrder",
+  EXTENSION_NOT_FUTURE: "extensionNotFuture",
+  EXTENSION_TOO_FAR: "extensionTooFar",
   UNDO_UNAVAILABLE: "undoUnavailable",
+  RECORD_NOT_FOUND: "recordNotFound",
 
   INVALID_CREDENTIALS: "invalidCredentials",
   PASSWORD_REQUIRED: "passwordRequired",
