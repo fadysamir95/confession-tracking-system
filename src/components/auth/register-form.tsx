@@ -14,13 +14,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
  * there is deliberately nothing on this form for a tampered client to redirect
  * towards another priest's data.
  */
-export function RegisterForm({
-  showTenantName,
-  dict,
-}: {
-  showTenantName: boolean;
-  dict: Dictionary;
-}) {
+export function RegisterForm({ dict }: { dict: Dictionary }) {
   const [state, formAction] = useActionState(registerAction, INITIAL_ACTION_STATE);
   const t = dict.auth.register;
 
@@ -47,22 +41,22 @@ export function RegisterForm({
         <p className="field-hint">{t.codeHint}</p>
       </div>
 
-      {showTenantName ? (
-        <div className="field-group">
-          <label htmlFor="tenantName">{t.tenantName}</label>
-          <input
-            id="tenantName"
-            name="tenantName"
-            type="text"
-            autoComplete="organization"
-            maxLength={120}
-          />
-        </div>
-      ) : null}
-
       <div className="field-group">
         <label htmlFor="name">{t.name}</label>
         <input id="name" name="name" type="text" autoComplete="name" required />
+      </div>
+
+      <div className="field-group">
+        <label htmlFor="birthDate">{t.birthDate}</label>
+        <input
+          id="birthDate"
+          name="birthDate"
+          type="date"
+          autoComplete="bday"
+          min="1900-01-01"
+          dir="ltr"
+          required
+        />
       </div>
 
       <div className="field-group">

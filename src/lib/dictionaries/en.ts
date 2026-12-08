@@ -47,14 +47,14 @@ const en = {
 
   shell: {
     rolePriest: "Priest",
-    roleAdmin: "Tenant administrator",
+    roleAdmin: "Priest",
     brandLineOne: "Confession",
     brandLineTwo: "Attendance",
   },
 
   roles: {
     PRIEST: "Priest",
-    TENANT_ADMIN: "Tenant administrator",
+    TENANT_ADMIN: "Priest",
   },
 
   /**
@@ -154,12 +154,12 @@ const en = {
       eyebrow: "Invitation only",
       heading: "Create your account",
       introExisting: "Your code grants access to an existing workspace.",
-      introNew: "Your code will create a new private workspace for you.",
+      introNew: "Your code will create your own private account.",
       introNone: "Enter the invitation code you were given to begin.",
       code: "Invitation code",
       codeHint: "The code you were given decides which workspace you join.",
-      tenantName: "Name of your church or parish",
       name: "Full name",
+      birthDate: "Date of birth",
       email: "Email address",
       password: "Password",
       passwordHint:

@@ -37,7 +37,7 @@ signed-in session on the server, and every database read or write for tenant dat
 runs inside a transaction that sets that tenant's id as the RLS context.
 
 This is enforced in four independent layers, so a mistake in any one of them
-does not expose another parish's records:
+does not expose another priest's records:
 
 1. **Authentication and guards.** `requireTenantContext` and
    `requireCapability` in `src/server/auth.ts` resolve the caller's membership
@@ -247,18 +247,24 @@ startup. It requires explicit administrator credentials.
 
 Registration is invite-only. There is no open public sign-up.
 
-**To create a new, separate workspace** (the usual case — one priest, one
-tenant), run the operator CLI on the deployment host:
+**Every account is an individual priest's account**, with its own private data
+(internally one tenant per priest). There is no church or parish to register and
+no church administrator. To create an account, run the operator CLI on the
+deployment host:
 
 ```bash
-npm run invite:new -- --name "St. Mary's Parish"
+npm run invite:new
 ```
+
+`--name "Fr. Mark"` is an optional internal label. The priest registers with the
+code, giving their full name, date of birth, email and password.
 
 It prints the code once and writes only its SHA-256 digest. The code is not
 recoverable afterwards, which is intentional: a leaked database backup yields no
 usable invitations.
 
-**To add a second priest to an existing workspace**, a `TENANT_ADMIN` creates the
+*Legacy, not part of the normal flow:* sharing one workspace between two priests is
+still possible. A `TENANT_ADMIN` creates the
 invitation from within the application. `createInvite` in
 `src/server/invites.ts` has no tenant parameter at all — it always mints into
 the caller's own tenant, and refuses anyone who is not a tenant administrator.
@@ -361,7 +367,7 @@ matter most here are claims about a running system, and none of them are visible
 to a unit test: that a signed-out request is turned away from every private
 route, that each page renders in the reader's language with the right `dir`, that
 the language switcher actually changes the next request, that the roster export
-answers only to a same-origin POST, and that a member id from another parish is
+answers only to a same-origin POST, and that a member id from another priest's account is
 indistinguishable from one that does not exist.
 
 It also guards the interface decisions that are easy to undo by accident. The
@@ -481,13 +487,16 @@ make forms and actions fail with an "Invalid Server Actions request" error.
 
 ## Deployment
 
-A typical process:
+A step-by-step checklist is in
+[docs/deployment-checklist.md](docs/deployment-checklist.md). A typical process:
 
 1. Provision managed PostgreSQL. Create the two roles described above, and
    confirm the application role has neither `SUPERUSER` nor `BYPASSRLS`.
 2. Set `DATABASE_URL`, `DIRECT_DATABASE_URL`, `APP_URL`, and the SMTP values in
    the deployment secret store. `APP_URL` must be the public HTTPS origin, since
-   reset links are built from it.
+   reset links are built from it. Also set `TWO_FACTOR_ENCRYPTION_KEY` (see
+   `.env.example`); without it nobody can enable two-step verification, and
+   changing it later makes enrolled secrets unreadable.
 3. Install dependencies and run `npm run db:deploy`.
 4. Run `npm run db:seed` once with a strong, unique password, or provision the
    first administrator through a controlled internal process.
@@ -552,12 +561,12 @@ so any instance can serve any request.
   or scheduled cleanup job; deletion is entirely operator-driven.
 - Export is bounded by size, not by rate. There is no dedicated export rate
   limiter, though the same-origin check and capability requirement apply.
-- Bilingual Arabic/English UI is not implemented. The schema stores a locale per
-  user and the RTL work is deliberately deferred until the isolation suite is
-  green.
-- Visual review has been performed against server-rendered HTML, response
-  headers, and RSC payloads only; no desktop or mobile browser was available for
-  interactive and responsive checks.
+- The interface is bilingual (Arabic, right-to-left by default, and English).
+  The locale is stored per user and in a cookie on the sign-in pages.
+- Recent interface work (the follow-up and people tables, side panels, date
+  extensions, history deletion, the two-factor QR code) has been verified by
+  type checks, lint, the test suite and a production build, not by interactive
+  review in a browser. Do a manual pass on desktop and mobile before launch.
 
 ## Privacy review before launch
 

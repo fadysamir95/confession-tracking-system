@@ -81,7 +81,18 @@ export const registrationSchema = z.object({
   name: z.string().trim().min(2, codeMessage("nameRequired")).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: newPasswordSchema,
-  tenantName: optionalText(120),
+  birthDate: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, codeMessage("invalidDate"))
+      .refine(isValidIsoDate, codeMessage("invalidDate"))
+      .refine(
+        (value) => value >= "1900-01-01" && value <= new Date().toISOString().slice(0, 10),
+        codeMessage("invalidDate"),
+      )
+      .optional(),
+  ),
 });
 
 export const resetPasswordSchema = z.object({

@@ -58,7 +58,7 @@ export default async function RegisterPage({
         </>
       }
     >
-      <RegisterForm showTenantName={!invite?.tenantId} dict={dict} />
+      <RegisterForm dict={dict} />
     </AuthShell>
   );
 }

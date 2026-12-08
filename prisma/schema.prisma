@@ -29,6 +29,8 @@ model User {
   /// language rather than to a broken screen.
   locale       String   @default("ar")
   isActive     Boolean  @default(true)
+  /// Collected at registration; null for accounts that predate the field.
+  birthDate    DateTime? @db.Date
 
   /// Optional second factor. The secret is stored encrypted (AES-256-GCM, key in
   /// the environment), never in the clear, so a leaked database backup alone is

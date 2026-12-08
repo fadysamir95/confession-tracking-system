@@ -9,8 +9,9 @@
  * "someone with shell access", which is the trust boundary that already exists.
  *
  * Usage:
- *   npm run invite:new -- --name "St. Mary's Parish"
- *   npm run invite:new -- --name "St. Mary's Parish" --days 30
+ *   npm run invite:new
+ *   npm run invite:new -- --days 30
+ *   npm run invite:new -- --name "Fr. Mark"   # optional internal label
  *   npm run invite:new -- --tenant <tenantId>   # join an existing tenant
  *
  * The code is printed once and is not recoverable afterwards; only its SHA-256
@@ -63,12 +64,6 @@ function parseArgs(argv: string[]) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
 
-  if (!options.tenantId && !options.name?.trim()) {
-    throw new Error(
-      "Pass --name for a new tenant, or --tenant <tenantId> to add someone to an existing one.",
-    );
-  }
-
   const prisma = new PrismaClient();
   try {
     const code = generateCode();
@@ -82,7 +77,7 @@ async function main() {
         // with no way to delegate access would be a dead end.
         role: options.tenantId ? USER_ROLES.PRIEST : USER_ROLES.TENANT_ADMIN,
         tenantId: options.tenantId ?? null,
-        tenantName: options.tenantId ? null : options.name!.trim(),
+        tenantName: options.tenantId ? null : options.name?.trim() || null,
         email: options.email?.toLowerCase() ?? null,
         maxUses: 1,
         expiresAt,
@@ -94,7 +89,9 @@ async function main() {
 
     const target = options.tenantId
       ? `the existing tenant ${options.tenantId}`
-      : `a new workspace named "${options.name!.trim()}"`;
+      : options.name?.trim()
+        ? `a new private account labelled "${options.name.trim()}"`
+        : "a new private account";
 
     process.stdout.write(
       [

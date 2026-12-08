@@ -36,6 +36,8 @@ export interface RegistrationInput {
   password: string;
   /** Only consulted when the invitation provisions a new tenant. */
   tenantName?: string;
+  /** Date of birth as `YYYY-MM-DD`, already validated by the caller. */
+  birthDate?: string;
   /**
    * The language the reminder template starts in. Carried rather than read from
    * a global default because the person filling this form is the person who
@@ -82,7 +84,12 @@ export async function registerWithInvite(
     }
 
     const user = await db.user.create({
-      data: { name: input.name, email, passwordHash },
+      data: {
+        name: input.name,
+        email,
+        passwordHash,
+        birthDate: input.birthDate ? new Date(`${input.birthDate}T00:00:00.000Z`) : null,
+      },
       select: { id: true },
     });
 

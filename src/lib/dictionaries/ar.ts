@@ -59,14 +59,14 @@ const ar: Dictionary = {
 
   shell: {
     rolePriest: "كاهن",
-    roleAdmin: "مدير الكنيسة",
+    roleAdmin: "كاهن",
     brandLineOne: "متابعة",
     brandLineTwo: "الاعتراف",
   },
 
   roles: {
     PRIEST: "كاهن",
-    TENANT_ADMIN: "مدير الكنيسة",
+    TENANT_ADMIN: "كاهن",
   },
 
   /**
@@ -183,12 +183,12 @@ const ar: Dictionary = {
       eyebrow: "بالدعوة فقط",
       heading: "إنشاء حسابك",
       introExisting: "الكود الخاص بك يتيح لك الدخول إلى مساحة عمل قائمة.",
-      introNew: "الكود الخاص بك سيُنشئ لك مساحة عمل خاصة جديدة.",
+      introNew: "الكود الخاص بك سيُنشئ لك حسابًا خاصًا بك.",
       introNone: "أدخل كود الدعوة الذي وصلك للبدء.",
       code: "كود الدعوة",
       codeHint: "الكود الذي وصلك يحدد مساحة العمل التي ستنضم إليها.",
-      tenantName: "اسم الكنيسة أو الأبرشية",
       name: "الاسم بالكامل",
+      birthDate: "تاريخ الميلاد",
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
       passwordHint:
