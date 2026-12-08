@@ -17,6 +17,7 @@ import { summarizeFollowUpHistory } from "@/lib/follow-up-history";
 import { toMemberListItem } from "@/lib/member-domain";
 import { sortMembers } from "@/lib/member-filters";
 import {
+  buildWhatsAppAppointmentUrl,
   buildWhatsAppContactUrl,
   buildWhatsAppReminderUrl,
   shouldOfferContact,
@@ -52,6 +53,7 @@ const memberSelect = {
   // forgetting either here would produce a roster that quietly lies about
   // whether somebody has already been asked to return.
   extendedUntil: true,
+  nextConfessionDate: true,
   reminderSentAt: true,
   // A one-line note the priest wrote about the person, shown in the roster row.
   administrativeNote: true,
@@ -62,6 +64,8 @@ export interface DashboardMember extends ReturnType<typeof toMemberListItem> {
   reminderUrl: string | null;
   /** A bare chat link, nothing prefilled. */
   whatsappUrl: string | null;
+  /** WhatsApp with the next appointment written in; only for someone not yet overdue. */
+  appointmentUrl: string | null;
 }
 
 export interface DashboardData {
@@ -121,8 +125,23 @@ function addWhatsAppUrl(
     countryCode: settings.whatsappCountryCode,
   });
 
+  // Only while the date is still ahead (or today): "your next confession is on
+  // <a date in the past>" would be a wrong thing to send.
+  const appointmentUrl =
+    member.nextDueDate && member.daysRemaining !== null && member.daysRemaining >= 0
+      ? buildWhatsAppAppointmentUrl(member, member.nextDueDate, {
+          countryCode: settings.whatsappCountryCode,
+          dateFormat: settings.dateFormat as Parameters<
+            typeof buildWhatsAppReminderUrl
+          >[1]["dateFormat"],
+          locale,
+          dict,
+        })
+      : null;
+
   return {
     ...member,
+    appointmentUrl,
     // Decided here, and here alone. The saved message states how many days late
     // the member is, so for anyone who is not late it would put the parish's own
     // wording — carrying this member's name — into the page behind a control that

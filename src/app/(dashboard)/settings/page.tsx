@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { AuditLog } from "@/components/settings/audit-log";
 import { SecuritySettings, type SessionView } from "@/components/settings/security-settings";
+import { BlockedDaysSettings } from "@/components/settings/blocked-days-settings";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { CAPABILITIES } from "@/lib/constants";
-import { getSupportedTimeZones } from "@/lib/dates";
+import { getSupportedTimeZones, getTodayInTimeZone as todayIn } from "@/lib/dates";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import {
   canAccess,
@@ -15,6 +16,8 @@ import {
 import { isTwoFactorAvailable, isTwoFactorEnabled } from "@/server/two-factor";
 import { getRecentAuditLogs } from "@/server/queries";
 import { getSettings } from "@/server/settings";
+import { listUpcomingBlockedDays } from "@/server/blocked-days";
+
 
 /**
  * The title is built from the request dictionary rather than exported as static
@@ -43,6 +46,7 @@ export default async function SettingsPage() {
 
   const settings = await getSettings(tenantId, locale);
   const twoFactorEnabled = await isTwoFactorEnabled(context.user.id);
+  const blockedDays = await listUpcomingBlockedDays(tenantId, todayIn(settings.timezone));
 
   const now = new Date();
   const sessions: SessionView[] = rawSessions
@@ -79,6 +83,13 @@ export default async function SettingsPage() {
           whatsappTemplate: settings.whatsappTemplate,
         }}
         timezones={getSupportedTimeZones()}
+      />
+
+      <BlockedDaysSettings
+        days={blockedDays}
+        dateFormat={settings.dateFormat}
+        locale={locale}
+        dict={dict}
       />
 
       <SecuritySettings

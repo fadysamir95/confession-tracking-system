@@ -727,3 +727,164 @@ dialog::backdrop {
   color: var(--danger);
   background: var(--danger-soft);
 }
+
+/* The fields of the record dialog sit in one column with an even gap, so the
+   spacing between them does not depend on which optional parts are showing. */
+.confirm-dialog__fields {
+  display: grid;
+  gap: 18px;
+}
+
+.confirm-date-comparison {
+  margin-block: 20px;
+}
+
+
+.next-date {
+  position: relative;
+}
+
+/* The result line doubles as the way to pick a date: a quiet text button. */
+.next-date__result {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 7px;
+  padding: 2px 0;
+  border: 0;
+  color: var(--primary);
+  background: none;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.next-date__result svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.next-date__result:hover span,
+.next-date__result:focus-visible span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The real calendar input stays invisible; the button opens it, and the browser
+   anchors the calendar next to it. */
+.next-date__picker {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A label on one side and a small text button on the other (the "Today" reset). */
+.next-date__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+}
+
+.next-date__toggle {
+  padding: 0;
+  border: 0;
+  color: var(--primary);
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.next-date__toggle:hover,
+.next-date__toggle:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.next-date__warning {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+/* The confirmation after recording: the line, the next appointment, and the
+   offer to send it, stacked, with the undo beside them. */
+.action-toast--rich {
+  align-items: flex-start;
+}
+
+.action-toast__text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.action-toast__text small {
+  color: #3d6d63;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.action-toast__send {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.action-toast__send svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* The Coptic date under a chosen appointment, with any feast or fast it falls on. */
+.next-date__coptic {
+  display: grid;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.next-date__occasions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.coptic-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.coptic-tag--feast {
+  color: #7a5b12;
+  background: #fbf3dc;
+}
+
+.coptic-tag--fast {
+  color: #4b4f8a;
+  background: #eceefb;
+}

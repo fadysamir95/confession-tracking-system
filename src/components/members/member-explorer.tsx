@@ -192,6 +192,8 @@ export function MemberExplorer({
           ? editingMember.effectiveIntervalDays
           : null,
         administrativeNote: editingMember.administrativeNote ?? null,
+        lastConfessionDate: editingMember.lastConfessionDate,
+        nextConfessionDate: editingMember.nextConfessionDate,
       }
     : undefined;
   useScrollToTopOnPage(currentPage, sectionRef);

@@ -299,6 +299,21 @@ const en = {
       count: "Confessions",
       empty: "No confessions recorded in this period yet.",
     },
+    upcoming: {
+      title: "Upcoming confessions",
+      show: "Show",
+      hide: "Hide",
+      summary: "Today {today} · Tomorrow {tomorrow} · Next 7 days {week}",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      week: "Next 7 days",
+      appointment: "Confession date",
+      inDays: "In {days} days",
+      chosen: "Set date",
+      conflict: "Conflict",
+      remind: "Remind of the date",
+      empty: "No appointments in this period.",
+    },
     followUp: {
       title: "People who need follow-up",
       viewAll: "View all ({count})",
@@ -388,9 +403,50 @@ const en = {
    * sends to a parishioner, and unlike the rest of the interface it arrives in
    * somebody's own language rather than the operator's.
    */
+  /** The Coptic calendar, shown beside a chosen appointment date. */
+  coptic: {
+    date: "Coptic date: {day} {month} {year}",
+    coincides: "Falls on:",
+    months: [
+      "Thout", "Paopi", "Hathor", "Koiak", "Tobi", "Meshir", "Paremhat",
+      "Paremoude", "Pashons", "Paoni", "Epip", "Mesori", "Nasie",
+    ],
+    occasions: {
+      nayrouz: "Feast of Nayrouz (Coptic New Year)",
+      crossFeast: "Feast of the Cross",
+      michael: "Feast of Archangel Michael",
+      nativity: "Feast of the Nativity",
+      circumcision: "Feast of the Circumcision",
+      epiphany: "Feast of the Epiphany",
+      cana: "Wedding at Cana of Galilee",
+      presentation: "Presentation of Christ in the Temple",
+      annunciation: "Feast of the Annunciation",
+      crossFinding: "Appearance of the Holy Cross",
+      entryEgypt: "Entry of Christ into Egypt",
+      apostles: "Feast of the Apostles",
+      transfiguration: "Feast of the Transfiguration",
+      assumption: "Repose of the Virgin Mary",
+      palmSunday: "Palm Sunday",
+      holyThursday: "Holy Thursday",
+      goodFriday: "Good Friday",
+      holySaturday: "Joyous Saturday",
+      easter: "Feast of the Resurrection",
+      ascension: "Feast of the Ascension",
+      pentecost: "Feast of Pentecost",
+      jonahFast: "Fast of Jonah",
+      greatLent: "Great Lent",
+      apostlesFast: "Apostles' Fast",
+      nativityFast: "Nativity Fast",
+      assumptionFast: "Fast of the Virgin Mary",
+      epiphanyEve: "Eve of the Epiphany",
+    },
+  },
+
   whatsapp: {
     notRecorded: "not recorded",
     notAvailable: "not available",
+    appointment:
+      "Hello {name}, your next confession is on {weekday}, {date}. God bless you — we look forward to seeing you.",
   },
 
   members: {
@@ -545,6 +601,15 @@ const en = {
       showFewer: "Show fewer",
     },
 
+    nextDate: {
+      label: "Next confession appointment (optional)",
+      hint: "Leave empty to work it out from the allowed interval.",
+      daysPlaceholder: "Number of days",
+      pickDate: "Or pick the date from the calendar",
+      conflict: "Warning: you have a conflict on this date, {reason}",
+      resultsOn: "Next confession: {date} · {weekday}",
+    },
+
     recordDialog: {
       success: "{name} was recorded successfully.",
       undo: "Undo",
@@ -554,9 +619,12 @@ const en = {
       body: "Only the date is saved. No confession details are requested.",
       close: "Close dialog",
       previous: "Previous",
-      newDate: "New date",
+      newDate: "Confession date",
       selectDate: "Select date",
-      field: "New confession date",
+      field: "Confession date",
+      today: "Today",
+      nextIs: "Next confession: {date} · {weekday}",
+      sendAppointment: "Send the appointment on WhatsApp",
       duplicateWarning: "This date is already recorded. Choose a later date.",
       submit: "Confirm & record",
       pending: "Recording…",
@@ -730,6 +798,21 @@ const en = {
   },
 
   settings: {
+    blockedDays: {
+      section: "Days with no confessions",
+      sectionBody: "Mark the days you will not hear confessions and say why. When a next appointment falls on one of them, a warning shows the reason; the appointment can still be kept.",
+      from: "From",
+      to: "To (optional)",
+      toHint: "Leave empty for a single day.",
+      reason: "Reason",
+      reasonPlaceholder: "For example: retreat, travel, feast day",
+      add: "Add",
+      adding: "Saving…",
+      listTitle: "Upcoming days",
+      empty: "No days marked.",
+      remove: "Remove",
+      removeConfirm: "Remove this day from the list?",
+    },
     general: "General",
     generalBody: "Default follow-up rules and date handling.",
     defaultInterval: "Default interval (days)",
@@ -897,6 +980,8 @@ const en = {
    * an English "Done." after a successful save.
    */
   success: {
+    blockedDaysSaved: "Days with no confessions saved.",
+    blockedDayRemoved: "Day removed from the list.",
     recorded: "Confession recorded.",
     confessionUndone: "Confession taken back.",
     confessionDeleted: "Record removed from the history.",
@@ -947,6 +1032,9 @@ const en = {
     duplicateDate: "A confession is already recorded for this date.",
     outOfOrder:
       "The new date cannot be earlier than the latest recorded confession.",
+    blockedRangeInvalid: "Choose a day from today onwards; a range may not exceed {max} days and must end after it starts.",
+    blockedDayNotFound: "That day does not exist or was already removed.",
+    nextDateNotAfter: "The next confession date must be after the attendance date.",
     extensionNotFuture: "The extension date must be after today.",
     extensionTooFar: "An extension cannot run more than a year from today.",
     saveMember: "Unable to save member. Please try again.",
@@ -965,6 +1053,7 @@ const en = {
     revokeSession: "Unable to revoke this session.",
     sessionNotFound: "Session not found or already expired.",
     createAccount: "Unable to create the account. Please try again.",
+    saveBlockedDays: "Unable to save the days. Please try again.",
     emailTaken: "An account with this email address already exists.",
     resetSent:
       "If an account exists for that address, a reset link is on its way. It expires in one hour.",
@@ -999,6 +1088,7 @@ const en = {
     passwordSymbol: "Add a symbol",
     inviteRequired: "An invitation code is required",
     nameRequired: "Full name is required",
+    reasonRequired: "Write the reason",
     timezoneInvalid: "Invalid timezone",
     countryCodeInvalid: "Country code is invalid",
     templateRequired: "Message template is required",

@@ -119,9 +119,16 @@ export const memberCreateSchema = z.object({
 
 export const memberUpdateSchema = memberCreateSchema
   .omit({ lastConfessionDate: true })
-  .extend({ id: z.string().cuid() });
+  .extend({
+    id: z.string().cuid(),
+    // Empty means "work it out from the allowed interval".
+    nextConfessionDate: optionalText(10).refine(
+      (value) => value === undefined || isValidIsoDate(value),
+      codeMessage("invalidDate"),
+    ),
+  });
 
-export const recordConfessionSchema = z.object({
+export const undoConfessionSchema = z.object({
   memberId: z.string().cuid(),
   confessionDate: z
     .string()
@@ -129,7 +136,16 @@ export const recordConfessionSchema = z.object({
     .refine(isValidIsoDate, codeMessage("invalidDate")),
 });
 
-export const undoConfessionSchema = recordConfessionSchema;
+export const recordConfessionSchema = undoConfessionSchema.extend({
+  nextConfessionDate: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, codeMessage("invalidDate"))
+      .refine(isValidIsoDate, codeMessage("invalidDate"))
+      .optional(),
+  ),
+});
 
 export const deleteRecordSchema = z.object({
   memberId: z.string().cuid(),
@@ -279,3 +295,20 @@ export function firstValidationFailure(error: z.ZodError): CodedValidationFailur
   if (!issue) return { code: "invalidInput", params: {} };
   return readCodedMessage(issue.message) ?? codeFromIssueKind(issue);
 }
+
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, codeMessage("invalidDate"))
+  .refine(isValidIsoDate, codeMessage("invalidDate"));
+
+/** One blocked day, or a range of them with a single reason. */
+export const blockedDaysSchema = z.object({
+  date: isoDay,
+  endDate: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    isoDay.optional(),
+  ),
+  reason: z.string().trim().min(1, codeMessage("reasonRequired")).max(200),
+});
+
+export const removeBlockedDaySchema = z.object({ id: z.string().cuid() });

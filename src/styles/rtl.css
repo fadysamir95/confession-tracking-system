@@ -136,3 +136,9 @@
 [dir="rtl"] .pagination svg {
   transform: scaleX(-1);
 }
+
+/* The arrow between the previous and the new date points the way the eye
+   travels: from the right-hand box to the left-hand one in Arabic. */
+[dir="rtl"] .confirm-date-comparison > span {
+  transform: scaleX(-1);
+}

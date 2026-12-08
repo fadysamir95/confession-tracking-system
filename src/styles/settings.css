@@ -754,3 +754,54 @@
   gap: 7px;
 }
 
+
+/* Days with no confessions: the form, and the upcoming days under it. */
+.blocked-days {
+  display: grid;
+  gap: 24px;
+}
+
+.blocked-days__form {
+  display: grid;
+  gap: 16px;
+}
+
+.blocked-days__list h3 {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.blocked-days__list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocked-days__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+
+.blocked-days__list li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.blocked-days__list li strong {
+  font-size: 0.82rem;
+}
+
+.blocked-days__list li span {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}

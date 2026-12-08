@@ -1,6 +1,6 @@
 import type { MemberListItem } from "@/lib/member-domain";
-import { formatDate, type SupportedDateFormat } from "@/lib/dates";
-import { formatPlural, getDictionary, type Locale } from "@/lib/i18n";
+import { formatDate, formatWeekday, type SupportedDateFormat } from "@/lib/dates";
+import { fill, formatPlural, getDictionary, type Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { foldDigits } from "@/lib/text-fold";
 import { STATUS, type MemberStatus } from "@/lib/constants";
@@ -109,6 +109,32 @@ export function buildWhatsAppReminderUrl(
     daysOverdue: formatPlural(member.daysOverdue, locale, dict.days),
   });
 
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * WhatsApp with a message about the member's next confession appointment: the
+ * date and the weekday. Separate from the overdue reminder, which is about being
+ * late; this one is a courtesy for someone who has been given a date.
+ */
+export function buildWhatsAppAppointmentUrl(
+  member: Pick<MemberListItem, "name" | "phone">,
+  nextDate: string,
+  options: {
+    countryCode: string;
+    dateFormat: SupportedDateFormat;
+    locale: Locale;
+    dict: Dictionary;
+  },
+): string | null {
+  const phone = whatsappPhone(member, options.countryCode);
+  if (!phone) return null;
+
+  const message = fill(options.dict.whatsapp.appointment, {
+    name: member.name,
+    date: formatDate(nextDate, options.dateFormat, options.locale),
+    weekday: formatWeekday(nextDate, options.locale),
+  });
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 

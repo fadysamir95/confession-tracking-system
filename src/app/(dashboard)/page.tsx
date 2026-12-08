@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { DashboardShortcuts } from "@/components/dashboard/dashboard-shortcuts";
 import { FollowUpSection } from "@/components/dashboard/follow-up-section";
+import { UpcomingConfessions } from "@/components/dashboard/upcoming-confessions";
 import { MemberFilterProvider } from "@/components/dashboard/member-filter-context";
 import { RegisterConfession } from "@/components/dashboard/register-confession";
 import { MemberExplorer } from "@/components/members/member-explorer";
@@ -73,6 +74,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               {params.created === "1" ? dict.dashboard.saved : dict.dashboard.updated}
             </div>
           ) : null}
+
+          <UpcomingConfessions
+            members={data.members}
+            today={data.today}
+            dateFormat={data.settings.dateFormat}
+            canManageLifecycle={data.canManageLifecycle}
+            locale={locale}
+            dict={dict}
+          />
 
           <FollowUpSection
             members={overdue}

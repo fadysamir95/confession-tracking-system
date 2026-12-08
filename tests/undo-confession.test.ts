@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma, withTenant } from "@/server/db";
 import { AUDIT_ACTIONS } from "@/lib/constants";
 import { DomainError } from "@/server/errors";
-import { deleteConfessionRecord, recordConfession, undoConfession } from "@/server/member-service";
+import { deleteConfessionRecord, recordConfession, undoConfession, updateMember } from "@/server/member-service";
 import type { TenantContext } from "@/server/auth";
 import { resetDatabase, seedTenant } from "./harness";
 
@@ -143,5 +143,66 @@ describe("undoConfession", () => {
       DomainError,
     );
     expect(await lastDate(otherParish, id)).toBe("2026-10-20");
+  });
+});
+
+describe("next confession date chosen when recording", () => {
+  const nextDate = (context: TenantContext, id: string) =>
+    withTenant(context.tenant.id, async (db) =>
+      (await db.member.findUniqueOrThrow({
+        where: { tenantId_id: { tenantId: context.tenant.id, id } },
+      })).nextConfessionDate,
+    );
+
+  it("is stored with the visit, and refused when it is not after the visit", async () => {
+    const id = await seedMember(parish, "2026-08-01");
+    await expect(
+      recordConfession(parish, id, "2026-10-20", TODAY, "2026-10-20"),
+    ).rejects.toMatchObject({ code: "NEXT_DATE_NOT_AFTER" });
+
+    await recordConfession(parish, id, "2026-10-20", TODAY, "2026-11-05");
+    expect(await nextDate(parish, id)).toBe("2026-11-05");
+  });
+
+  it("is replaced by the next visit, and goes away when that visit is taken back", async () => {
+    const id = await seedMember(parish, "2026-08-01");
+    await recordConfession(parish, id, "2026-10-19", TODAY, "2026-11-05");
+    await recordConfession(parish, id, "2026-10-20", TODAY);
+    expect(await nextDate(parish, id)).toBeNull();
+
+    await recordConfession(parish, id, "2026-10-21", TODAY, "2026-12-01");
+    await undoConfession(parish, id, "2026-10-21");
+    expect(await nextDate(parish, id)).toBeNull();
+  });
+});
+
+describe("editing the next confession date of a person", () => {
+  const read = (context: TenantContext, id: string) =>
+    withTenant(context.tenant.id, async (db) =>
+      (await db.member.findUniqueOrThrow({
+        where: { tenantId_id: { tenantId: context.tenant.id, id } },
+      })).nextConfessionDate,
+    );
+
+  it("sets, changes and clears it, and refuses a date that is not after the last visit", async () => {
+    const id = await seedMember(parish, "2026-10-01");
+    const base = { id, name: "Member" };
+
+    await updateMember(parish, { ...base, nextConfessionDate: "2026-11-15" });
+    expect(await read(parish, id)).toBe("2026-11-15");
+
+    await expect(
+      updateMember(parish, { ...base, nextConfessionDate: "2026-10-01" }),
+    ).rejects.toMatchObject({ code: "NEXT_DATE_NOT_AFTER" });
+    expect(await read(parish, id)).toBe("2026-11-15");
+
+    await updateMember(parish, base);
+    expect(await read(parish, id)).toBeNull();
+  });
+
+  it("ignores a date for someone who has never been recorded", async () => {
+    const id = await seedMember(parish, null);
+    await updateMember(parish, { id, name: "Member", nextConfessionDate: "2026-11-15" });
+    expect(await read(parish, id)).toBeNull();
   });
 });

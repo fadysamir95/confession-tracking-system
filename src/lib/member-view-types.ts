@@ -20,6 +20,8 @@ export type DashboardMember = MemberListItem & {
    * be wrong for — which is why this one is not filtered by status.
    */
   whatsappUrl: string | null;
+  /** WhatsApp with the next appointment written in, or `null`. */
+  appointmentUrl?: string | null;
   /**
    * Whether this person has ever been given extra time, in any past period.
    * `activeExtension` says only that one is in force now; this keeps the memory

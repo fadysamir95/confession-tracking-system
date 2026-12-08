@@ -83,6 +83,7 @@ model Tenant {
   records     ConfessionRecord[]
   auditLogs   AuditLog[]
   invites     InviteCode[]
+  blockedDays BlockedDay[]
 }
 
 /// The authorization join. Role lives here, never on User, so that adding a
@@ -155,6 +156,11 @@ model Member {
   /// expire a row or run a job to notice the grace is over.
   extendedUntil String?
 
+  /// The next confession date the priest chose when recording attendance, as a
+  /// calendar day. When set it stands in for "last confession + allowed interval".
+  /// Cleared whenever a new attendance is recorded or the latest one is taken back.
+  nextConfessionDate String?
+
   tenant  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   records ConfessionRecord[]
 
@@ -173,6 +179,20 @@ model Member {
   // reads both, and a tenant's whole dashboard is a tenant-scoped scan.
   @@index([tenantId, reminderSentAt])
   @@index([tenantId, extendedUntil])
+}
+
+/// A day on which the priest takes no confessions, and why. `date` is a calendar
+/// day (`YYYY-MM-DD`) in the tenant's timezone, like the other date columns.
+model BlockedDay {
+  id        String   @id @default(cuid())
+  tenantId  String
+  date      String
+  reason    String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, date])
 }
 
 model ConfessionRecord {

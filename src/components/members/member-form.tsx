@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ActionState } from "@/lib/action-state";
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, type Locale } from "@/lib/i18n";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ShieldIcon } from "@/components/ui/icons";
+import { NextDateField } from "@/components/members/next-date-field";
 
 export interface EditableMember {
   id: string;
@@ -15,6 +16,9 @@ export interface EditableMember {
   phone: string | null;
   confessionIntervalDays: number | null;
   administrativeNote: string | null;
+  /** Needed to set a next date: it counts from here. `null` for someone never recorded. */
+  lastConfessionDate: string | null;
+  nextConfessionDate: string | null;
 }
 
 type MemberFormAction = (
@@ -49,6 +53,7 @@ export function MemberForm({
   const isEdit = mode === "edit";
   const f = dict.memberForm;
   const embedded = Boolean(onCancel);
+  const [nextDate, setNextDate] = useState(member?.nextConfessionDate ?? "");
 
   useEffect(() => {
     if (state.ok) onSaved?.();
@@ -128,6 +133,19 @@ export function MemberForm({
               placeholder={String(defaultIntervalDays)}
             />
           </div>
+          {isEdit && member?.lastConfessionDate ? (
+            <div className="field-group--full">
+              <NextDateField
+                id="nextConfessionDate"
+                name="nextConfessionDate"
+                base={member.lastConfessionDate}
+                value={nextDate}
+                onChange={setNextDate}
+                locale={locale}
+                dict={dict}
+              />
+            </div>
+          ) : null}
           {!isEdit ? (
             <div className="field-group">
               <label htmlFor="lastConfessionDate">{f.lastDate}</label>

@@ -769,3 +769,102 @@ html[data-recent="hidden"] .recent-card {
   font-size: 0.76rem;
   font-weight: 650;
 }
+
+/* Upcoming confessions: the day tabs in the header, the tags under each date. */
+.upcoming__tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-strong);
+}
+
+.upcoming__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-soft);
+  background: transparent;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.upcoming__tab span {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  color: var(--text-muted);
+  background: rgb(255 255 255 / 70%);
+  font-size: 0.66rem;
+  text-align: center;
+}
+
+.upcoming__tab.is-active {
+  color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.upcoming__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 3px;
+}
+
+.upcoming__tags .extension-tag {
+  margin-top: 0;
+}
+
+.upcoming__conflict {
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: #8a2a1f;
+  background: #fdecea;
+  font-size: 0.64rem;
+  font-weight: 650;
+}
+
+/* The heading is the control that opens and closes the section. */
+.upcoming__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.upcoming__toggle h2 {
+  margin: 0;
+}
+
+.upcoming__toggle svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.upcoming__toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.upcoming__summary {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+#upcoming-body[hidden] {
+  display: none;
+}

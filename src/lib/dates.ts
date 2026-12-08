@@ -190,3 +190,11 @@ export function getSupportedTimeZones(): string[] {
     ? Intl.supportedValuesOf("timeZone")
     : ["Africa/Cairo", "UTC"];
 }
+
+/** The weekday of a calendar day ("الجمعة", "Friday"), independent of time zone. */
+export function formatWeekday(isoDate: string, locale: Locale = DEFAULT_LOCALE): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(dateFromIso(isoDate));
+}

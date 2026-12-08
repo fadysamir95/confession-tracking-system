@@ -40,6 +40,8 @@ export default async function EditMemberPage({
           phone: true,
           confessionIntervalDays: true,
           administrativeNote: true,
+          lastConfessionDate: true,
+          nextConfessionDate: true,
         },
       }),
     ),

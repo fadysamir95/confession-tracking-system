@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/action-state";
 import { CAPABILITIES } from "@/lib/constants";
-import { formatDate, getTodayInTimeZone } from "@/lib/dates";
-import { getRequestLocale } from "@/lib/i18n-server";
+import { addDays, formatDate, getTodayInTimeZone } from "@/lib/dates";
+import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
+import { buildWhatsAppAppointmentUrl } from "@/lib/whatsapp";
+import { withTenant } from "@/server/db";
 import {
   extendMemberSchema,
   extendUntilSchema,
@@ -53,6 +55,46 @@ async function tenantToday(tenantId: string): Promise<string> {
   const locale = await getRequestLocale();
   const settings = await getSettings(tenantId, locale);
   return getTodayInTimeZone(settings.timezone);
+}
+
+/**
+ * The appointment that follows a just-recorded confession, and a WhatsApp link
+ * carrying it. The date is the one the priest chose, or else the visit plus the
+ * person's allowed interval. Nothing here can fail the recording: it has already
+ * been saved, so any trouble just means no link is offered.
+ */
+async function nextAppointment(
+  tenantId: string,
+  memberId: string,
+  confessionDate: string,
+  chosen: string | undefined,
+): Promise<Pick<ActionState, "appointmentUrl" | "nextDate">> {
+  try {
+    const locale = await getRequestLocale();
+    const [settings, member] = await Promise.all([
+      getSettings(tenantId, locale),
+      withTenant(tenantId, (db) =>
+        db.member.findUnique({
+          where: { tenantId_id: { tenantId, id: memberId } },
+          select: { name: true, phone: true, confessionIntervalDays: true },
+        }),
+      ),
+    ]);
+    if (!member) return {};
+
+    const nextDate =
+      chosen ??
+      addDays(confessionDate, member.confessionIntervalDays ?? settings.defaultIntervalDays);
+    const url = buildWhatsAppAppointmentUrl(member, nextDate, {
+      countryCode: settings.whatsappCountryCode,
+      dateFormat: settings.dateFormat,
+      locale,
+      dict: await getRequestDictionary(),
+    });
+    return { nextDate, ...(url ? { appointmentUrl: url } : {}) };
+  } catch {
+    return {};
+  }
 }
 
 function refreshMemberViews(): void {
@@ -180,6 +222,7 @@ export async function updateMemberAction(
 export async function recordConfessionAction(input: {
   memberId: string;
   confessionDate: string;
+  nextConfessionDate?: string;
 }): Promise<ActionState> {
   const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
   const parsed = recordConfessionSchema.safeParse(input);
@@ -193,9 +236,19 @@ export async function recordConfessionAction(input: {
       parsed.data.memberId,
       parsed.data.confessionDate,
       await tenantToday(context.tenant.id),
+      parsed.data.nextConfessionDate,
     );
     refreshMemberViews();
-    return confirmationState("recorded");
+    const confirmation = await confirmationState("recorded");
+    return {
+      ...confirmation,
+      ...(await nextAppointment(
+        context.tenant.id,
+        parsed.data.memberId,
+        parsed.data.confessionDate,
+        parsed.data.nextConfessionDate,
+      )),
+    };
   } catch (error) {
     return failureState(error, "recordConfession");
   }

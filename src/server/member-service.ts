@@ -170,11 +170,18 @@ export async function updateMember(
       // caller is told the member does not exist without learning that it does.
       const existing = await db.member.findUnique({
         where: { tenantId_id: { tenantId, id: input.id } },
-        select: { id: true, archivedAt: true },
+        select: { id: true, archivedAt: true, lastConfessionDate: true },
       });
 
       if (!existing || existing.archivedAt) {
         throw new DomainError("MEMBER_NOT_FOUND");
+      }
+
+      // A next date only means something after a visit, and has to come after it.
+      const nextConfessionDate =
+        existing.lastConfessionDate ? (input.nextConfessionDate ?? null) : null;
+      if (nextConfessionDate && nextConfessionDate <= existing.lastConfessionDate!) {
+        throw new DomainError("NEXT_DATE_NOT_AFTER");
       }
 
       await assertNoDuplicate(db, tenantId, nameNormalized, phoneNormalized, input.id);
@@ -188,6 +195,7 @@ export async function updateMember(
           phoneNormalized,
           confessionIntervalDays: input.customIntervalDays ?? null,
           administrativeNote: input.administrativeNote ?? null,
+          nextConfessionDate,
         },
       });
       await db.auditLog.create({
@@ -212,9 +220,15 @@ export async function recordConfession(
   memberId: string,
   confessionDate: string,
   today: string,
+  nextConfessionDate?: string | null,
 ): Promise<void> {
   assertCapability(context, CAPABILITIES.MANAGE_MEMBERS, "CANNOT_RECORD");
   validateConfessionDate(confessionDate, today);
+  // Optional: a date the priest chose for the next visit. It has to come after
+  // this one, or it would describe a due date that is already behind the member.
+  if (nextConfessionDate && nextConfessionDate <= confessionDate) {
+    throw new DomainError("NEXT_DATE_NOT_AFTER");
+  }
   const tenantId = context.tenant.id;
 
   await withTenant(tenantId, async (db) => {
@@ -280,6 +294,8 @@ export async function recordConfession(
         // corrected limit is visible in the drawer and can be taken back there.
         reminderSentAt: null,
         extendedUntil: null,
+        // Belongs to the period that just closed; this visit may set a new one.
+        nextConfessionDate: nextConfessionDate ?? null,
       },
     });
     await db.auditLog.create({
@@ -350,7 +366,11 @@ export async function undoConfession(
     });
     await db.member.update({
       where: { tenantId_id: { tenantId, id: memberId } },
-      data: { lastConfessionDate: previous?.confessionDate ?? null },
+      data: {
+        lastConfessionDate: previous?.confessionDate ?? null,
+        // The date chosen at that visit goes with it.
+        nextConfessionDate: null,
+      },
     });
     await db.auditLog.create({
       data: {
@@ -395,9 +415,19 @@ export async function deleteConfessionRecord(
       orderBy: { confessionDate: "desc" },
       select: { confessionDate: true },
     });
+    const current = await db.member.findUnique({
+      where: { tenantId_id: { tenantId, id: memberId } },
+      select: { lastConfessionDate: true },
+    });
+    const latestChanged = current?.lastConfessionDate !== (latest?.confessionDate ?? null);
     await db.member.update({
       where: { tenantId_id: { tenantId, id: memberId } },
-      data: { lastConfessionDate: latest?.confessionDate ?? null },
+      data: {
+        lastConfessionDate: latest?.confessionDate ?? null,
+        // Only when the latest visit went: a date chosen at that visit goes with
+        // it, while removing an older entry leaves the current period alone.
+        ...(latestChanged ? { nextConfessionDate: null } : {}),
+      },
     });
     await db.auditLog.create({
       data: {

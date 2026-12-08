@@ -17,6 +17,8 @@ export interface MemberStatusInput {
    * rather than having to spell out `null` at each of them.
    */
   extendedUntil?: string | null;
+  /** A next date the priest chose, standing in for last + interval; `null` for none. */
+  nextConfessionDate?: string | null;
 }
 
 export interface MemberMetrics {
@@ -52,6 +54,8 @@ export interface MemberListItem extends MemberMetrics {
   reminderSentOn: string | null;
   /** The priest's short note about the person, when the source carried one. */
   administrativeNote?: string | null;
+  /** The next date the priest chose for this person, or `null` when it is worked out. */
+  nextConfessionDate: string | null;
 }
 
 export interface MemberSource {
@@ -61,6 +65,7 @@ export interface MemberSource {
   lastConfessionDate: string | null;
   confessionIntervalDays: number | null;
   extendedUntil?: string | null;
+  nextConfessionDate?: string | null;
   reminderSentAt?: Date | null;
   administrativeNote?: string | null;
 }
@@ -120,7 +125,11 @@ export function calculateMemberMetrics(
     };
   }
 
-  const limitDate = addDays(member.lastConfessionDate, effectiveIntervalDays);
+  // A date the priest chose replaces the one worked out from the interval; an
+  // extension can still push either of them later.
+  const limitDate =
+    member.nextConfessionDate ??
+    addDays(member.lastConfessionDate, effectiveIntervalDays);
   const nextDueDate = resolveNextDueDate(limitDate, member.extendedUntil);
   const daysSinceLastConfession = differenceInCalendarDays(
     today,
@@ -158,10 +167,15 @@ export function toMemberListItem(
   today: string,
   timeZone?: string,
 ): MemberListItem {
-  const { reminderSentAt, extendedUntil, ...source } = member;
+  const { reminderSentAt, extendedUntil, nextConfessionDate, ...source } = member;
   return {
     ...source,
-    ...calculateMemberMetrics({ ...source, extendedUntil }, settings, today),
+    ...calculateMemberMetrics(
+      { ...source, extendedUntil, nextConfessionDate },
+      settings,
+      today,
+    ),
+    nextConfessionDate: nextConfessionDate ?? null,
     hasCustomInterval: member.confessionIntervalDays !== null,
     reminderSentOn: reminderSentDate(reminderSentAt, timeZone),
   };

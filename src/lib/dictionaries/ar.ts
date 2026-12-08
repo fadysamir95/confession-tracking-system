@@ -327,6 +327,21 @@ const ar: Dictionary = {
       count: "الاعترافات",
       empty: "لا توجد اعترافات مسجّلة في هذه الفترة بعد.",
     },
+    upcoming: {
+      title: "المواعيد القريبة",
+      show: "عرض",
+      hide: "إخفاء",
+      summary: "اليوم {today} · الغد {tomorrow} · خلال 7 أيام {week}",
+      today: "اليوم",
+      tomorrow: "الغد",
+      week: "خلال 7 أيام",
+      appointment: "موعد الاعتراف",
+      inDays: "بعد {days} أيام",
+      chosen: "موعد محدد",
+      conflict: "تعارض",
+      remind: "تذكير بالموعد",
+      empty: "لا توجد مواعيد في هذه الفترة.",
+    },
     followUp: {
       title: "يحتاجون إلى متابعة",
       viewAll: "عرض الكل ({count})",
@@ -414,7 +429,48 @@ const ar: Dictionary = {
   /**
    * نصوص تخرج من النظام إلى المُراسِل نفسه، فتصل بلغته هو لا بلغة المُشغِّل.
    */
+  /** The Coptic calendar, shown beside a chosen appointment date. */
+  coptic: {
+    date: "التاريخ القبطي: {day} {month} {year}",
+    coincides: "يوافق:",
+    months: [
+      "توت", "بابه", "هاتور", "كيهك", "طوبة", "أمشير", "برمهات",
+      "برمودة", "بشنس", "بؤونة", "أبيب", "مسرى", "النسيء",
+    ],
+    occasions: {
+      nayrouz: "عيد النيروز (رأس السنة القبطية)",
+      crossFeast: "عيد الصليب المجيد",
+      michael: "عيد الملاك ميخائيل",
+      nativity: "عيد الميلاد المجيد",
+      circumcision: "عيد الختان",
+      epiphany: "عيد الغطاس المجيد",
+      cana: "عيد عرس قانا الجليل",
+      presentation: "عيد دخول السيد المسيح الهيكل",
+      annunciation: "عيد البشارة",
+      crossFinding: "عيد ظهور الصليب المقدس",
+      entryEgypt: "عيد دخول السيد المسيح أرض مصر",
+      apostles: "عيد الرسل",
+      transfiguration: "عيد التجلي",
+      assumption: "عيد نياحة السيدة العذراء",
+      palmSunday: "أحد الشعانين",
+      holyThursday: "خميس العهد",
+      goodFriday: "الجمعة العظيمة",
+      holySaturday: "سبت النور",
+      easter: "عيد القيامة المجيد",
+      ascension: "عيد الصعود",
+      pentecost: "عيد العنصرة",
+      jonahFast: "صوم يونان",
+      greatLent: "الصوم الكبير",
+      apostlesFast: "صوم الرسل",
+      nativityFast: "صوم الميلاد",
+      assumptionFast: "صوم السيدة العذراء",
+      epiphanyEve: "برمون الغطاس",
+    },
+  },
+
   whatsapp: {
+    appointment:
+      "سلام ونعمة يا {name}، موعد اعترافك القادم يوم {weekday} {date}. ربنا يباركك واشوفك بخير.",
     notRecorded: "غير مسجَّل",
     notAvailable: "غير متاح",
   },
@@ -564,6 +620,15 @@ const ar: Dictionary = {
       showFewer: "عرض أقل",
     },
 
+    nextDate: {
+      label: "موعد الاعتراف القادم (اختياري)",
+      hint: "اتركه فارغًا ليُحسب من المدة المسموح بها.",
+      daysPlaceholder: "المدة بالأيام",
+      pickDate: "أو اختر تاريخ الموعد من التقويم",
+      conflict: "تحذير: عندك تعارض في هذا الموعد، {reason}",
+      resultsOn: "الموعد القادم: {date} · {weekday}",
+    },
+
     recordDialog: {
       success: "تم تسجيل {name} بنجاح.",
       undo: "تراجع",
@@ -573,9 +638,12 @@ const ar: Dictionary = {
       body: "يُحفظ التاريخ فقط، ولا يُطلب أي تفاصيل عن الاعتراف.",
       close: "إغلاق النافذة",
       previous: "السابق",
-      newDate: "التاريخ الجديد",
+      newDate: "تاريخ الاعتراف",
       selectDate: "اختر التاريخ",
-      field: "تاريخ الاعتراف الجديد",
+      field: "تاريخ الاعتراف",
+      today: "اليوم",
+      nextIs: "الموعد القادم: {date} · {weekday}",
+      sendAppointment: "إرسال الموعد على واتساب",
       duplicateWarning: "هذا التاريخ مسجّل بالفعل. اختر تاريخًا أبعد.",
       submit: "تأكيد وتسجيل",
       pending: "جارٍ التسجيل…",
@@ -741,6 +809,21 @@ const ar: Dictionary = {
   },
 
   settings: {
+    blockedDays: {
+      section: "أيام لا تُقبل فيها اعترافات",
+      sectionBody: "حدّد الأيام التي لن تستقبل فيها اعترافات واكتب السبب. عند اختيار موعد قادم يقع في أحدها يظهر تحذير بالسبب، وتبقى حرًّا في اعتماد الموعد.",
+      from: "من تاريخ",
+      to: "إلى تاريخ (اختياري)",
+      toHint: "اتركه فارغًا ليوم واحد.",
+      reason: "السبب",
+      reasonPlaceholder: "مثال: خلوة روحية، سفر، عيد",
+      add: "إضافة",
+      adding: "جارٍ الحفظ…",
+      listTitle: "الأيام القادمة",
+      empty: "لا توجد أيام محددة.",
+      remove: "حذف",
+      removeConfirm: "حذف هذا اليوم من القائمة؟",
+    },
     general: "عام",
     generalBody: "قواعد المتابعة الافتراضية وطريقة التعامل مع التواريخ.",
     defaultInterval: "المدة الافتراضية (أيام)",
@@ -886,6 +969,8 @@ const ar: Dictionary = {
   },
 
   success: {
+    blockedDaysSaved: "تم حفظ الأيام التي لا تُقبل فيها اعترافات.",
+    blockedDayRemoved: "تم حذف اليوم من القائمة.",
     recorded: "تم تسجيل الاعتراف.",
     archived: "تمت أرشفة الشخص.",
     restored: "تمت استعادة الشخص.",
@@ -934,6 +1019,9 @@ const ar: Dictionary = {
       "لا يمكن التراجع عن هذا الاعتراف الآن. يمكن التراجع فقط عن آخر اعتراف خلال {minutes} دقائق من تسجيله.",
     duplicateDate: "يوجد اعتراف مسجّل بالفعل في هذا التاريخ.",
     outOfOrder: "لا يمكن أن يسبق التاريخ الجديد آخر اعتراف مسجّل.",
+    blockedRangeInvalid: "اختر يومًا من اليوم فصاعدًا، ويجب ألا تتجاوز المدة {max} يومًا وأن ينتهي بعد بدايتها.",
+    blockedDayNotFound: "هذا اليوم غير موجود أو تم حذفه.",
+    nextDateNotAfter: "يجب أن يكون تاريخ الاعتراف القادم بعد تاريخ الحضور.",
     extensionNotFuture: "يجب أن يكون موعد التمديد بعد اليوم.",
     extensionTooFar: "لا يمكن التمديد لأكثر من سنة من اليوم.",
     saveMember: "تعذّر حفظ الشخص. حاول مرة أخرى.",
@@ -952,6 +1040,7 @@ const ar: Dictionary = {
     revokeSession: "تعذّر إنهاء هذه الجلسة.",
     sessionNotFound: "الجلسة غير موجودة أو انتهت صلاحيتها بالفعل.",
     createAccount: "تعذّر إنشاء الحساب. حاول مرة أخرى.",
+    saveBlockedDays: "تعذّر حفظ الأيام. حاول مرة أخرى.",
     emailTaken: "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
     resetSent:
       "إذا كان يوجد حساب بهذا العنوان فرابط الاستعادة في الطريق إليك. تنتهي صلاحيته بعد ساعة.",
@@ -986,6 +1075,7 @@ const ar: Dictionary = {
     passwordSymbol: "أضف رمزًا",
     inviteRequired: "كود الدعوة مطلوب",
     nameRequired: "الاسم بالكامل مطلوب",
+    reasonRequired: "اكتب السبب",
     timezoneInvalid: "منطقة زمنية غير صالحة",
     countryCodeInvalid: "مفتاح الدولة غير صالح",
     templateRequired: "نص الرسالة مطلوب",

@@ -300,3 +300,25 @@ describe("reminder marker", () => {
     expect(Object.keys(member)).not.toContain("extendedUntil");
   });
 });
+
+describe("a next confession date chosen by the priest", () => {
+  const settings = { defaultIntervalDays: 30, dueSoonThresholdDays: 7 };
+
+  it("replaces last confession plus interval, in either direction", () => {
+    const earlier = calculateMemberMetrics(
+      { lastConfessionDate: "2026-09-01", confessionIntervalDays: 30, nextConfessionDate: "2026-09-10" },
+      settings,
+      "2026-09-20",
+    );
+    expect(earlier.nextDueDate).toBe("2026-09-10");
+    expect(earlier.status).toBe("OVERDUE");
+
+    const later = calculateMemberMetrics(
+      { lastConfessionDate: "2026-09-01", confessionIntervalDays: 30, nextConfessionDate: "2026-12-01" },
+      settings,
+      "2026-09-20",
+    );
+    expect(later.nextDueDate).toBe("2026-12-01");
+    expect(later.status).toBe("ACTIVE");
+  });
+});
