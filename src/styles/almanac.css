@@ -589,47 +589,118 @@
   gap: 12px;
 }
 
-/* Today's appointments: a block of their own inside the day card, all on one line. */
-.coptic-today__appointments {
-  display: flex;
-  flex-wrap: wrap;
-  flex-basis: 100%;
+/* The day card: a gold edge, a larger date, and appointments as small cards. */
+.coptic-today {
+  gap: 18px 32px;
+  padding: 20px 26px;
+  background: linear-gradient(120deg, #fbf1d3 0%, #fffaf0 55%, var(--surface) 100%);
+  border-inline-start: 5px solid #d9b24a;
+  box-shadow: var(--shadow-sm);
+}
+
+.coptic-today__date strong {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.coptic-today__gregorian {
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid #ecdca8;
+}
+
+.coptic-today__gregorian strong {
+  font-size: 1.05rem;
+}
+
+.coptic-today__tags {
   align-items: center;
-  gap: 8px 16px;
-  padding-top: 14px;
-  border-top: 1px solid #ecdca8;
+  gap: 8px;
+}
+
+.coptic-today__tags .coptic-tag {
+  padding: 4px 12px;
+  font-size: 0.75rem;
+}
+
+.coptic-today__appointments {
+  flex-basis: 100%;
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px dashed #e3cf93;
 }
 
 .coptic-today__appointments h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #7a5b12;
+}
+
+.coptic-today__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  text-align: center;
+  color: #0f5a7a;
+  background: #e3f3fa;
+  border-radius: 999px;
 }
 
 .coptic-today__appointments ul {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .coptic-today__appointments li {
-  display: inline-grid;
-  justify-items: start;
-  gap: 3px;
+  display: grid;
+  gap: 2px;
+  min-width: 96px;
+  padding: 9px 14px;
+  background: #fff;
+  border: 1px solid #cfe6f1;
+  border-inline-start: 4px solid #1f8ab8;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
 }
 
-.coptic-today__what {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.coptic-today__appointments li.is-blocked {
+  border-color: #f2c6c0;
+  border-inline-start-color: var(--danger);
+}
+
+.coptic-today__appointments li strong {
+  font-size: 0.9rem;
+  color: #0f5a7a;
+}
+
+.coptic-today__appointments li.is-blocked strong {
+  color: var(--danger);
 }
 
 /* The time sits under the appointment, smaller; an appointment without one shows nothing. */
-.coptic-today__time {
-  padding-inline: 4px;
-  font-size: 0.7rem;
+.coptic-today__appointments li small {
+  font-size: 0.72rem;
   color: var(--text-soft);
+}
+
+.coptic-today__stop {
+  margin-top: 3px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+@media (max-width: 720px) {
+  .coptic-today__gregorian {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
 }
