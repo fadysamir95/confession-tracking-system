@@ -888,3 +888,20 @@ dialog::backdrop {
   color: #4b4f8a;
   background: #eceefb;
 }
+
+/* One press to move the appointment to the nearest day that takes confessions. */
+.next-date__suggest {
+  justify-self: start;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid #bfe0d6;
+  border-radius: 999px;
+}
+
+.next-date__suggest:hover,
+.next-date__suggest:focus-visible {
+  background: #d9eee7;
+}

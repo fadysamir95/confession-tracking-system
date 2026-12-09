@@ -627,6 +627,7 @@ const ar: Dictionary = {
       hint: "اتركه فارغًا ليُحسب من المدة المسموح بها.",
       daysPlaceholder: "المدة بالأيام",
       pickDate: "أو اختر تاريخ الموعد من التقويم",
+      suggest: "أقرب يوم متاح: {weekday} {date}",
       conflictWeekday: "تحذير: لا تقبل اعترافات يوم {weekday}.",
       conflictBlocked: "تحذير: لا تقبل اعترافات في هذا اليوم. عندك: {what}",
       conflictNote: "تنبيه: عندك في هذا اليوم: {what}",

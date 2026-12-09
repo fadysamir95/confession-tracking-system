@@ -608,6 +608,7 @@ const en = {
       hint: "Leave empty to work it out from the allowed interval.",
       daysPlaceholder: "Number of days",
       pickDate: "Or pick the date from the calendar",
+      suggest: "Nearest open day: {weekday} {date}",
       conflictWeekday: "Warning: no confessions on {weekday}.",
       conflictBlocked: "Warning: no confessions on this day. You have: {what}",
       conflictNote: "Note: you have this on that day: {what}",

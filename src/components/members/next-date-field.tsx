@@ -15,6 +15,7 @@ import { copticOccasions, toCopticDate } from "@/lib/coptic";
 import { CalendarIcon } from "@/components/ui/icons";
 import { useAppointments, useClosedWeekdays } from "@/components/members/appointments-context";
 import { appointmentSummary } from "@/lib/appointment-labels";
+import { nextOpenDay } from "@/lib/open-days";
 
 /** The longest wait that can be given as a number of days. */
 export const MAX_NEXT_DATE_DAYS = 730;
@@ -59,6 +60,9 @@ export function NextDateField({
   const dayWhat = dayAppointments
     .map((item) => appointmentSummary(item, dict))
     .join("، ");
+  // When the day is closed, the nearest one that is open, offered as one press.
+  const suggestion =
+    value && (closedDay || blocksDay) ? nextOpenDay(value, closedWeekdays, appointments) : null;
   const coptic = value ? toCopticDate(value) : null;
   const occasions = value ? copticOccasions(value) : [];
   const plain = new Intl.NumberFormat(intlLocale(locale), { useGrouping: false });
@@ -176,6 +180,15 @@ export function NextDateField({
         >
           {fill(blocksDay ? t.conflictBlocked : t.conflictNote, { what: dayWhat })}
         </div>
+      ) : null}
+
+      {suggestion ? (
+        <button type="button" className="next-date__suggest" onClick={() => handlePicked(suggestion)}>
+          {fill(t.suggest, {
+            weekday: formatWeekday(suggestion, locale),
+            date: formatDate(suggestion, dateFormat, locale),
+          })}
+        </button>
       ) : null}
 
       <p className="field-hint">{t.hint}</p>
