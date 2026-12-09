@@ -4,22 +4,15 @@ import { revalidatePath } from "next/cache";
 import { AUDIT_ACTIONS, CAPABILITIES } from "@/lib/constants";
 import type { ActionState } from "@/lib/action-state";
 import {
-  blockedDaysSchema,
   firstValidationFailure,
   formDataToObject,
-  removeBlockedDaySchema,
   settingsSchema,
 } from "@/lib/validation";
-import { addBlockedDays, removeBlockedDay } from "@/server/blocked-days";
-import { getTodayInTimeZone } from "@/lib/dates";
-import { getRequestLocale } from "@/lib/i18n-server";
-import { getSettings } from "@/server/settings";
 import { requireCapability } from "@/server/auth";
 import { recordAudit } from "@/server/audit";
 import { withTenant } from "@/server/db";
 import {
   confirmationState,
-  failureState,
   validationFailure,
 } from "@/app/actions/error-response";
 
@@ -28,7 +21,10 @@ export async function updateSettingsAction(
   formData: FormData,
 ): Promise<ActionState> {
   const context = await requireCapability(CAPABILITIES.MANAGE_SETTINGS);
-  const parsed = settingsSchema.safeParse(formDataToObject(formData));
+  const parsed = settingsSchema.safeParse({
+    ...formDataToObject(formData),
+    noConfessionWeekdays: formData.getAll("noConfessionWeekdays"),
+  });
   if (!parsed.success) {
     return validationFailure(firstValidationFailure(parsed.error));
   }
@@ -52,41 +48,4 @@ export async function updateSettingsAction(
   revalidatePath("/");
   revalidatePath("/settings");
   return confirmationState("settingsSaved");
-}
-
-/** Block a day, or a run of days, with the reason shown when an appointment lands on it. */
-export async function addBlockedDaysAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const context = await requireCapability(CAPABILITIES.MANAGE_SETTINGS);
-  const parsed = blockedDaysSchema.safeParse(formDataToObject(formData));
-  if (!parsed.success) {
-    return validationFailure(firstValidationFailure(parsed.error));
-  }
-
-  try {
-    const settings = await getSettings(context.tenant.id, await getRequestLocale());
-    await addBlockedDays(context, parsed.data, getTodayInTimeZone(settings.timezone));
-    revalidatePath("/", "layout");
-    return confirmationState("blockedDaysSaved");
-  } catch (error) {
-    return failureState(error, "saveBlockedDays");
-  }
-}
-
-export async function removeBlockedDayAction(input: { id: string }): Promise<ActionState> {
-  const context = await requireCapability(CAPABILITIES.MANAGE_SETTINGS);
-  const parsed = removeBlockedDaySchema.safeParse(input);
-  if (!parsed.success) {
-    return validationFailure(firstValidationFailure(parsed.error));
-  }
-
-  try {
-    await removeBlockedDay(context, parsed.data.id);
-    revalidatePath("/", "layout");
-    return confirmationState("blockedDayRemoved");
-  } catch (error) {
-    return failureState(error, "saveBlockedDays");
-  }
 }

@@ -13,6 +13,7 @@ export interface AppSettings {
   dateFormat: SupportedDateFormat;
   whatsappCountryCode: string;
   whatsappTemplate: string;
+  noConfessionWeekdays: number[];
   updatedAt: Date;
 }
 
@@ -39,6 +40,7 @@ export async function getSettings(tenantId: string, locale: Locale): Promise<App
       return {
         ...defaultSettings(defaultWhatsappTemplate(locale)),
         tenantId,
+        noConfessionWeekdays: [],
         updatedAt: new Date(0),
         dateFormat: DEFAULT_SETTINGS.dateFormat as SupportedDateFormat,
       };

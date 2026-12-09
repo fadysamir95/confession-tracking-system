@@ -3,7 +3,7 @@ import { AppointmentsPanel } from "@/components/coptic/appointments-panel";
 import { CopticToday } from "@/components/dashboard/coptic-today";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { addDays, formatDate, type SupportedDateFormat, formatWeekday, getTodayInTimeZone } from "@/lib/dates";
+import { addDays, formatDate, weekdayIndex, type SupportedDateFormat, formatWeekday, getTodayInTimeZone } from "@/lib/dates";
 import {
   copticOccasions,
   isWeeklyFast,
@@ -13,9 +13,9 @@ import {
 import { fill, formatNumber, intlLocale } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { requireTenantContext } from "@/server/auth";
-import { appointmentKindLabel } from "@/lib/appointment-labels";
+import { blocksDay, daysWithin } from "@/lib/appointments";
+import { appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
 import { listAppointmentsBetween } from "@/server/appointments";
-import { listBlockedDaysBetween } from "@/server/blocked-days";
 import { getSettings } from "@/server/settings";
 
 export async function generateMetadata() {
@@ -68,13 +68,18 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
   const lastIso = `${year}-${pad(month)}-${pad(total)}`;
   const leading = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
 
-  const blocked = await listBlockedDaysBetween(context.tenant.id, firstIso, lastIso);
   const appointments = await listAppointmentsBetween(context.tenant.id, firstIso, lastIso);
-  const appointmentsByDate = new Map<string, typeof appointments>();
+  // A multi-day appointment shows on each of its days, and says per day whether
+  // confessions are stopped that day.
+  const appointmentsByDate = new Map<string, Array<(typeof appointments)[number] & { stops: boolean }>>();
   for (const item of appointments) {
-    appointmentsByDate.set(item.date, [...(appointmentsByDate.get(item.date) ?? []), item]);
+    for (const day of daysWithin(item, firstIso, lastIso)) {
+      appointmentsByDate.set(day, [
+        ...(appointmentsByDate.get(day) ?? []),
+        { ...item, stops: blocksDay(item, day) },
+      ]);
+    }
   }
-  const blockedByDate = new Map(blocked.map((day) => [day.date, day.reason]));
 
   const copticMonth = (value: number) => dict.coptic.months[value - 1];
   const intl = intlLocale(locale);
@@ -92,7 +97,9 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
       coptic: toCopticDate(iso),
       occasions: copticOccasions(iso),
       weeklyFast: isWeeklyFast(iso),
-      blockedReason: blockedByDate.get(iso),
+      blocked:
+        settings.noConfessionWeekdays.includes(weekdayIndex(iso)) ||
+        (appointmentsByDate.get(iso) ?? []).some((item) => item.stops),
       appointments: appointmentsByDate.get(iso) ?? [],
     };
   });
@@ -182,14 +189,14 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
             const names = [
               ...day.occasions.map(occasionName),
               ...(day.weeklyFast ? [t.weeklyFast] : []),
-              ...(day.blockedReason ? [`${t.legendBlocked}: ${day.blockedReason}`] : []),
-              ...day.appointments.map((item) => `${appointmentKindLabel(item.kind, dict)}: ${item.name}`),
+              ...(day.blocked ? [t.legendBlocked] : []),
+              ...day.appointments.map((item) => appointmentSummary(item, dict)),
             ];
             const classes = [
               "coptic-cell",
               day.iso === today ? "is-today" : "",
               feast ? "has-feast" : "",
-              day.blockedReason ? "is-blocked" : "",
+              day.blocked ? "is-blocked" : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -198,27 +205,24 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
                 <div className="coptic-cell__top">
                   <strong>{formatNumber(day.day, locale)}</strong>
                   <span>
-                    {day.coptic.day === 1
-                      ? fill(t.copticDay, {
-                          day: formatNumber(day.coptic.day, locale),
-                          month: copticMonth(day.coptic.month),
-                        })
-                      : formatNumber(day.coptic.day, locale)}
+                    {fill(t.copticDay, {
+                      day: formatNumber(day.coptic.day, locale),
+                      month: copticMonth(day.coptic.month),
+                    })}
                   </span>
                 </div>
                 <div className="coptic-cell__marks">
                   {feast ? <i className="coptic-dot coptic-dot--feast" /> : null}
                   {fast ? <i className="coptic-dot coptic-dot--fast" /> : null}
                   {day.weeklyFast ? <i className="coptic-dot coptic-dot--weekly" /> : null}
-                  {day.blockedReason ? <i className="coptic-dot coptic-dot--blocked" /> : null}
+                  {day.blocked ? <i className="coptic-dot coptic-dot--blocked" /> : null}
                   {day.appointments.length ? <i className="coptic-dot coptic-dot--appointment" /> : null}
                 </div>
                 {feast ? <p className="coptic-cell__name">{occasionName(feast)}</p> : null}
-                {day.blockedReason ? <p className="coptic-cell__blocked">{day.blockedReason}</p> : null}
                 {day.appointments.map((item) => (
                   <p key={item.id} className="coptic-cell__appointment">
-                    {item.time ? `${item.time} ` : ""}
-                    {item.name}
+                    {item.time ? `${appointmentTime(item.time, dict)} ` : ""}
+                    {appointmentSummary(item, dict)}
                   </p>
                 ))}
               </div>
@@ -265,23 +269,6 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
         )}
       </section>
 
-      {blocked.length ? (
-        <section className="coptic-list">
-          <h2>{t.blockedTitle}</h2>
-          <ul>
-            {blocked.map((day) => (
-              <li key={day.id}>
-                <span className="coptic-list__date">
-                  {formatNumber(Number(day.date.slice(8)), locale)} · {formatWeekday(day.date, locale)}
-                </span>
-                <span className="coptic-list__tags">
-                  <span className="coptic-tag coptic-tag--blocked">{day.reason}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { APPOINTMENT_KINDS } from "@/lib/appointments";
+import { APPOINTMENT_KINDS, MAX_APPOINTMENT_DAYS } from "@/lib/appointments";
 import { EXTENSION_PRESETS, PRIEST_TITLES, TEMPLATE_PLACEHOLDERS } from "@/lib/constants";
 import { foldDigits } from "@/lib/text-fold";
-import { isValidIsoDate, isValidTimeZone } from "@/lib/dates";
+import { differenceInCalendarDays, isValidIsoDate, isValidTimeZone } from "@/lib/dates";
 import {
   codeMessage,
   readCodedMessage,
@@ -187,6 +187,11 @@ export const settingsSchema = z
       .max(100)
       .refine(isValidTimeZone, codeMessage("timezoneInvalid")),
     dateFormat: z.enum(["DD/MM/YYYY", "D MMM YYYY"]),
+    // 0 (Sunday) to 6 (Saturday); a checkbox group, so it arrives as a list or not at all.
+    noConfessionWeekdays: z
+      .array(z.coerce.number().int().min(0).max(6))
+      .default([])
+      .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
     whatsappCountryCode: z
       .string()
       .trim()
@@ -302,31 +307,69 @@ const isoDay = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, codeMessage("invalidDate"))
   .refine(isValidIsoDate, codeMessage("invalidDate"));
 
-/** One blocked day, or a range of them with a single reason. */
-export const blockedDaysSchema = z.object({
-  date: isoDay,
-  endDate: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    isoDay.optional(),
-  ),
-  reason: z.string().trim().min(1, codeMessage("reasonRequired")).max(200),
-});
-
-export const removeBlockedDaySchema = z.object({ id: z.string().cuid() });
-
-/** One appointment of the diary: a baptism, a home visit or something else. */
-export const appointmentSchema = z.object({
+/** One appointment of the diary: a meeting, a baptism, a trip, or another kind of its own. */
+const appointmentFields = z.object({
   kind: z.enum(APPOINTMENT_KINDS),
   date: isoDay,
+  endDate: z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), isoDay.optional()),
   time: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    z.string().regex(/^([01]d|2[0-3]):[0-5]d$/, codeMessage("invalidInput")).optional(),
+    z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, codeMessage("invalidInput")).optional(),
   ),
-  name: z.string().trim().min(1, codeMessage("nameRequired")).max(120),
-  notes: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    z.string().trim().max(300).optional(),
+  // Only the kind "other" has a name of its own: what kind of appointment it is.
+  name: z.preprocess((value) => (typeof value === "string" ? value : ""), z.string().trim().max(120)),
+  blocksConfessions: z.preprocess(
+    (value) => value === "on" || value === "true" || value === true,
+    z.boolean(),
   ),
+  // "all": no confessions for the whole appointment; "part": only between blockFrom and blockTo.
+  blockScope: z.preprocess((value) => (value === "part" ? "part" : "all"), z.enum(["all", "part"])),
+  blockFrom: z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), isoDay.optional()),
+  blockTo: z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), isoDay.optional()),
 });
+
+type AppointmentFields = z.infer<typeof appointmentFields>;
+
+function checkAppointment<T extends AppointmentFields>(value: T, context: z.RefinementCtx): void {
+  if (value.kind === "OTHER" && value.name === "") {
+    context.addIssue({ code: "custom", path: ["name"], message: codeMessage("typeRequired") });
+  }
+  const last = value.endDate ?? value.date;
+  if (
+    last < value.date ||
+    differenceInCalendarDays(last, value.date) + 1 > MAX_APPOINTMENT_DAYS
+  ) {
+    context.addIssue({ code: "custom", path: ["endDate"], message: codeMessage("dateRangeInvalid") });
+    return;
+  }
+  if (value.blocksConfessions && value.blockScope === "part") {
+    const { blockFrom, blockTo } = value;
+    if (!blockFrom || !blockTo || blockFrom > blockTo || blockFrom < value.date || blockTo > last) {
+      context.addIssue({ code: "custom", path: ["blockFrom"], message: codeMessage("blockOutsideRange") });
+    }
+  }
+}
+
+/** Keeps only what the chosen options use, so nothing stale is saved. */
+function tidyAppointment<T extends AppointmentFields>(value: T) {
+  const part = value.blocksConfessions && value.blockScope === "part";
+  return {
+    kind: value.kind,
+    date: value.date,
+    endDate: value.endDate && value.endDate !== value.date ? value.endDate : undefined,
+    time: value.time,
+    name: value.kind === "OTHER" ? value.name : "",
+    blocksConfessions: value.blocksConfessions,
+    blockFrom: part ? value.blockFrom : undefined,
+    blockTo: part ? value.blockTo : undefined,
+  };
+}
+
+export const appointmentSchema = appointmentFields.superRefine(checkAppointment).transform(tidyAppointment);
+
+export const updateAppointmentSchema = appointmentFields
+  .extend({ id: z.string().cuid() })
+  .superRefine(checkAppointment)
+  .transform((value) => ({ id: value.id, ...tidyAppointment(value) }));
 
 export const removeAppointmentSchema = z.object({ id: z.string().cuid() });

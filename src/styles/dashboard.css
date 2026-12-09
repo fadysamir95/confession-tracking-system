@@ -831,6 +831,12 @@ html[data-recent="hidden"] .recent-card {
   font-weight: 650;
 }
 
+/* An appointment that day which does not stop confessions: a plain note, not an alarm. */
+.upcoming__conflict--note {
+  color: #7a5b12;
+  background: #fbf3dc;
+}
+
 /* The heading is the control that opens and closes the section. */
 .upcoming__toggle {
   display: inline-flex;

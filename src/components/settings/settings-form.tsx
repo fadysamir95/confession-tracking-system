@@ -19,6 +19,7 @@ export interface SettingsFormValues {
   dateFormat: SupportedDateFormat;
   whatsappCountryCode: string;
   whatsappTemplate: string;
+  noConfessionWeekdays: number[];
 }
 
 export function SettingsForm({
@@ -117,6 +118,23 @@ export function SettingsForm({
               defaultValue={settings.dueSoonThresholdDays}
               required
             />
+          </div>
+          <div className="field-group field-group--full">
+            <span className="field-label">{dict.settings.noConfessionDays}</span>
+            <div className="weekday-checks">
+              {dict.copticCalendar.weekdays.map((name, index) => (
+                <label key={index} className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    name="noConfessionWeekdays"
+                    value={index}
+                    defaultChecked={settings.noConfessionWeekdays.includes(index)}
+                  />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </div>
+            <p className="field-hint">{dict.settings.noConfessionDaysHint}</p>
           </div>
           <div className="field-group">
             <label htmlFor="timezone">{dict.settings.timezone}</label>

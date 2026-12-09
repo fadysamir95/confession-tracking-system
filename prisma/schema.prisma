@@ -83,7 +83,6 @@ model Tenant {
   records      ConfessionRecord[]
   auditLogs    AuditLog[]
   invites      InviteCode[]
-  blockedDays  BlockedDay[]
   appointments Appointment[]
 }
 
@@ -118,6 +117,8 @@ model TenantSettings {
   dateFormat           String   @default("DD/MM/YYYY")
   whatsappCountryCode  String   @default("20")
   whatsappTemplate     String
+  /// Weekdays with no confessions as a rule: 0 (Sunday) to 6 (Saturday).
+  noConfessionWeekdays Int[]    @default([])
   updatedAt            DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -182,32 +183,26 @@ model Member {
   @@index([tenantId, extendedUntil])
 }
 
-/// A day on which the priest takes no confessions, and why. `date` is a calendar
-/// day (`YYYY-MM-DD`) in the tenant's timezone, like the other date columns.
-model BlockedDay {
-  id        String   @id @default(cuid())
-  tenantId  String
-  date      String
-  reason    String
-  createdAt DateTime @default(now())
-
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@unique([tenantId, date])
-}
-
 /// A baptism, a home visit or another appointment in the priest's diary. `date`
 /// is a calendar day (`YYYY-MM-DD`) in the tenant's timezone; `time` is an
 /// optional `HH:MM`.
 model Appointment {
-  id        String   @id @default(cuid())
-  tenantId  String
-  kind      String
-  date      String
-  time      String?
-  name      String
-  notes     String?
-  createdAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  tenantId          String
+  kind              String
+  date              String
+  time              String?
+  /// The last day of an appointment that spans several days; null for a single day.
+  endDate           String?
+  /// With blocksConfessions: the stretch without confessions, when it is only part
+  /// of the appointment. Both null means the whole appointment.
+  blockFrom         String?
+  blockTo           String?
+  name              String
+  notes             String?
+  /// The priest takes no confessions on this day because of this appointment.
+  blocksConfessions Boolean  @default(false)
+  createdAt         DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 

@@ -198,3 +198,8 @@ export function formatWeekday(isoDate: string, locale: Locale = DEFAULT_LOCALE):
     timeZone: "UTC",
   }).format(dateFromIso(isoDate));
 }
+
+/** 0 (Sunday) to 6 (Saturday) for a calendar day, independent of time zone. */
+export function weekdayIndex(isoDate: string): number {
+  return dateFromIso(isoDate).getUTCDay();
+}

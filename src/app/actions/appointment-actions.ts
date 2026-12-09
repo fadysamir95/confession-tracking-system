@@ -8,8 +8,9 @@ import {
   firstValidationFailure,
   formDataToObject,
   removeAppointmentSchema,
+  updateAppointmentSchema,
 } from "@/lib/validation";
-import { addAppointment, removeAppointment } from "@/server/appointments";
+import { addAppointment, removeAppointment, updateAppointment } from "@/server/appointments";
 import { requireCapability } from "@/server/auth";
 import { confirmationState, failureState, validationFailure } from "@/app/actions/error-response";
 
@@ -25,6 +26,24 @@ export async function addAppointmentAction(
     await addAppointment(context, parsed.data);
     revalidatePath("/", "layout");
     return confirmationState("appointmentSaved");
+  } catch (error) {
+    return failureState(error, "saveAppointment");
+  }
+}
+
+export async function updateAppointmentAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireCapability(CAPABILITIES.MANAGE_MEMBERS);
+  const parsed = updateAppointmentSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return validationFailure(firstValidationFailure(parsed.error));
+
+  try {
+    const { id, ...fields } = parsed.data;
+    await updateAppointment(context, id, fields);
+    revalidatePath("/", "layout");
+    return confirmationState("appointmentUpdated");
   } catch (error) {
     return failureState(error, "saveAppointment");
   }

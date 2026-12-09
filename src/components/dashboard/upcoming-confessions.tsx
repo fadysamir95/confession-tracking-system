@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { differenceInCalendarDays, formatDate, formatWeekday, type SupportedDateFormat } from "@/lib/dates";
+import { differenceInCalendarDays, formatDate, formatWeekday, weekdayIndex, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, formatNumber, type Locale } from "@/lib/i18n";
 import { getInitials } from "@/lib/utils";
@@ -10,7 +10,8 @@ import type { DashboardMember } from "@/lib/member-view-types";
 import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { MemberDrawer } from "@/components/members/member-drawer";
 import { RecordConfessionDialog, type RecordTarget } from "@/components/members/record-confession-dialog";
-import { useBlockedDays } from "@/components/members/blocked-days-context";
+import { appointmentSummary } from "@/lib/appointment-labels";
+import { useAppointments, useClosedWeekdays } from "@/components/members/appointments-context";
 import { useScrollToTopOnPage } from "@/components/ui/use-scroll-to-top-on-page";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, PageSizeSelect } from "@/components/ui/page-size-select";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PhoneIcon, WhatsAppIcon } from "@/components/ui/icons";
@@ -49,7 +50,8 @@ export function UpcomingConfessions({
 }) {
   const t = dict.dashboard.upcoming;
   const showMessage = useDashboardFeedback();
-  const blockedDays = useBlockedDays();
+  const appointments = useAppointments();
+  const closedWeekdays = useClosedWeekdays();
   // Closed to begin with: it is a glance at what is near, opened when wanted.
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<Range>("today");
@@ -165,7 +167,9 @@ export function UpcomingConfessions({
             </thead>
             <tbody>
               {pageRows.map(({ member, days }, index) => {
-                const conflict = member.nextDueDate ? blockedDays[member.nextDueDate] : undefined;
+                const dayItems = member.nextDueDate ? (appointments[member.nextDueDate] ?? []) : [];
+                const closedDay = member.nextDueDate ? closedWeekdays.includes(weekdayIndex(member.nextDueDate)) : false;
+                const blocksDay = closedDay || dayItems.some((item) => item.blocksConfessions);
                 return (
                   // The whole row opens the details, as in the other tables; a click on
                   // a link or button is theirs, not the row's.
@@ -213,7 +217,14 @@ export function UpcomingConfessions({
                           </span>
                         ) : null}
                         {member.nextConfessionDate ? <span className="extension-tag">{t.chosen}</span> : null}
-                        {conflict ? <span className="upcoming__conflict" title={conflict}>{t.conflict}</span> : null}
+                        {dayItems.length || closedDay ? (
+                          <span
+                            className={`upcoming__conflict ${blocksDay ? "" : "upcoming__conflict--note"}`}
+                            title={dayItems.map((item) => appointmentSummary(item, dict)).join("، ")}
+                          >
+                            {t.conflict}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td>

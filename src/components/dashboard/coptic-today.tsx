@@ -1,11 +1,12 @@
-import { formatWeekday } from "@/lib/dates";
+import { formatWeekday, weekdayIndex } from "@/lib/dates";
 import { copticOccasions, isWeeklyFast, toCopticDate } from "@/lib/coptic";
 import { fill, formatNumber } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/dictionaries/en";
-import { appointmentKindLabel } from "@/lib/appointment-labels";
+import { blocksDay } from "@/lib/appointments";
+import { appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
+import { getSettings } from "@/server/settings";
 import { listAppointmentsBetween } from "@/server/appointments";
-import { listBlockedDaysBetween } from "@/server/blocked-days";
 
 /** Today's Coptic date, with its feast or fast and any day marked as free of confessions. */
 export async function CopticToday({
@@ -23,8 +24,9 @@ export async function CopticToday({
   const coptic = toCopticDate(today);
   const occasions = copticOccasions(today);
   const weeklyFast = isWeeklyFast(today);
+  const settings = await getSettings(tenantId, locale);
   const appointments = await listAppointmentsBetween(tenantId, today, today);
-  const blocked = (await listBlockedDaysBetween(tenantId, today, today))[0];
+  const blocked = Boolean(settings.noConfessionWeekdays.includes(weekdayIndex(today))) || appointments.some((item) => blocksDay(item, today));
 
   return (
     <section className="coptic-today" aria-label={t.todayTitle}>
@@ -51,13 +53,13 @@ export async function CopticToday({
         {weeklyFast ? <li className="coptic-tag coptic-tag--fast">{t.weeklyFast}</li> : null}
         {blocked ? (
           <li className="coptic-tag coptic-tag--blocked">
-            {t.legendBlocked}: {blocked.reason}
+            {t.legendBlocked}
           </li>
         ) : null}
         {appointments.map((item) => (
           <li key={item.id} className="coptic-tag coptic-tag--appointment">
-            {appointmentKindLabel(item.kind, dict)}: {item.name}
-            {item.time ? ` · ${item.time}` : ""}
+            {appointmentSummary(item, dict)}
+            {item.time ? ` · ${appointmentTime(item.time, dict)}` : ""}
           </li>
         ))}
         {!occasions.length && !weeklyFast && !blocked && !appointments.length ? (

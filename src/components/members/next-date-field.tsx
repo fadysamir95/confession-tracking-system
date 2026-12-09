@@ -6,13 +6,15 @@ import {
   differenceInCalendarDays,
   formatDate,
   formatWeekday,
+  weekdayIndex,
   type SupportedDateFormat,
 } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, intlLocale, type Locale } from "@/lib/i18n";
 import { copticOccasions, toCopticDate } from "@/lib/coptic";
 import { CalendarIcon } from "@/components/ui/icons";
-import { useBlockedDays } from "@/components/members/blocked-days-context";
+import { useAppointments, useClosedWeekdays } from "@/components/members/appointments-context";
+import { appointmentSummary } from "@/lib/appointment-labels";
 
 /** The longest wait that can be given as a number of days. */
 export const MAX_NEXT_DATE_DAYS = 730;
@@ -49,8 +51,14 @@ export function NextDateField({
 }) {
   const t = dict.members.nextDate;
   const pickerRef = useRef<HTMLInputElement>(null);
-  const blockedDays = useBlockedDays();
-  const conflict = value ? blockedDays[value] : undefined;
+  const appointments = useAppointments();
+  const closedWeekdays = useClosedWeekdays();
+  const closedDay = value ? closedWeekdays.includes(weekdayIndex(value)) : false;
+  const dayAppointments = value ? (appointments[value] ?? []) : [];
+  const blocksDay = dayAppointments.some((item) => item.blocksConfessions);
+  const dayWhat = dayAppointments
+    .map((item) => appointmentSummary(item, dict))
+    .join("، ");
   const coptic = value ? toCopticDate(value) : null;
   const occasions = value ? copticOccasions(value) : [];
   const plain = new Intl.NumberFormat(intlLocale(locale), { useGrouping: false });
@@ -155,9 +163,18 @@ export function NextDateField({
         </div>
       ) : null}
 
-      {conflict ? (
-        <div className="form-alert form-alert--warning next-date__warning" role="alert">
-          {fill(t.conflict, { reason: conflict })}
+      {closedDay ? (
+        <div className="form-alert form-alert--error next-date__warning" role="alert">
+          {fill(t.conflictWeekday, { weekday: formatWeekday(value, locale) })}
+        </div>
+      ) : null}
+
+      {dayAppointments.length ? (
+        <div
+          className={`form-alert ${blocksDay ? "form-alert--error" : "form-alert--warning"} next-date__warning`}
+          role="alert"
+        >
+          {fill(blocksDay ? t.conflictBlocked : t.conflictNote, { what: dayWhat })}
         </div>
       ) : null}
 
