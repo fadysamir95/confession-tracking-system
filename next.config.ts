@@ -5,6 +5,9 @@ const isDevelopment = process.env.NODE_ENV !== "production";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // The Bible text is read from disk at runtime, so the standalone build has to
+  // carry the file along.
+  outputFileTracingIncludes: { "/bible": ["./data/bible.json"] },
   // Prisma's query engine and the native Argon2id binding are both loaded from
   // disk at runtime, so they must stay outside the bundler.
   serverExternalPackages: ["@prisma/client", "@node-rs/argon2", "nodemailer"],

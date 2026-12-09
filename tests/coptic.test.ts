@@ -62,3 +62,14 @@ describe("occasions", () => {
     expect(ids("2026-10-21")).toEqual([]);
   });
 });
+
+describe("weekly fast", () => {
+  it("falls on Wednesday and Friday, but not in the fifty days after Easter", async () => {
+    const { isWeeklyFast } = await import("@/lib/coptic");
+    expect(isWeeklyFast("2026-12-09")).toBe(true); // Wednesday
+    expect(isWeeklyFast("2026-12-11")).toBe(true); // Friday
+    expect(isWeeklyFast("2026-12-10")).toBe(false); // Thursday
+    expect(isWeeklyFast("2026-03-20")).toBe(true); // Friday in Great Lent
+    expect(isWeeklyFast("2026-04-22")).toBe(false); // Wednesday after Easter 2026 (12 April)
+  });
+});

@@ -1,0 +1,515 @@
+/* The Coptic almanac and the Bible. */
+
+.coptic-page,
+.bible-page {
+  display: grid;
+  gap: 20px;
+}
+
+.coptic-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 18px 22px;
+  background: linear-gradient(135deg, #fbf3dc, var(--surface));
+  border: 1px solid #ecdca8;
+  border-radius: var(--radius-md);
+}
+
+.coptic-today__date,
+.coptic-today__gregorian {
+  display: grid;
+  gap: 2px;
+}
+
+.coptic-today__date span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7a5b12;
+}
+
+.coptic-today__date strong {
+  font-size: 1.6rem;
+}
+
+.coptic-today small,
+.coptic-today__none {
+  color: var(--text-soft);
+}
+
+.coptic-today__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  margin-inline-start: auto;
+}
+
+.coptic-tag--blocked {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.coptic-calendar {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.coptic-calendar__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.coptic-calendar__nav,
+.coptic-calendar__jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coptic-calendar__title {
+  text-align: center;
+}
+
+.coptic-calendar__title h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.coptic-calendar__title p {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.coptic-calendar__prev {
+  transform: rotate(90deg);
+}
+
+.coptic-calendar__next {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"] .coptic-calendar__prev {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"] .coptic-calendar__next {
+  transform: rotate(90deg);
+}
+
+.coptic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.coptic-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coptic-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.coptic-dot--feast {
+  background: #c99a2e;
+}
+
+.coptic-dot--fast {
+  background: #4b4f8a;
+}
+
+.coptic-dot--weekly {
+  background: #9aa0d4;
+}
+
+.coptic-dot--blocked {
+  background: var(--danger);
+}
+
+.coptic-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.coptic-grid__head {
+  padding: 6px 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.coptic-cell {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 92px;
+  padding: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.coptic-cell--empty {
+  background: transparent;
+  border-color: transparent;
+}
+
+.coptic-cell.has-feast {
+  background: #fbf3dc;
+  border-color: #ecdca8;
+}
+
+.coptic-cell.is-blocked {
+  background: var(--danger-soft);
+  border-color: #f2c6c0;
+}
+
+.coptic-cell.is-today {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), 0 0 0 3px var(--primary);
+}
+
+.coptic-cell__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.coptic-cell__top strong {
+  font-size: 1.05rem;
+}
+
+.coptic-cell__top span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.coptic-cell__marks {
+  display: flex;
+  gap: 4px;
+  min-height: 9px;
+}
+
+.coptic-cell__name,
+.coptic-cell__blocked {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.coptic-cell__name {
+  color: #7a5b12;
+  font-weight: 700;
+}
+
+.coptic-cell__blocked {
+  color: var(--danger);
+}
+
+.coptic-list {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.coptic-list h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.coptic-list ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coptic-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.coptic-list li:first-child {
+  border-top: 0;
+}
+
+.coptic-list__date {
+  min-width: 130px;
+  font-weight: 700;
+}
+
+.coptic-list__coptic {
+  min-width: 90px;
+  color: var(--text-soft);
+}
+
+.coptic-list__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coptic-list__empty {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+@media (max-width: 720px) {
+  .coptic-grid {
+    gap: 3px;
+  }
+
+  .coptic-cell {
+    min-height: 64px;
+    padding: 5px;
+  }
+
+  .coptic-cell__name,
+  .coptic-cell__blocked,
+  .coptic-cell__top span {
+    display: none;
+  }
+
+  .coptic-grid__head {
+    font-size: 0.66rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+
+/* Bible */
+
+.bible-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bible-form label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bible-form label > span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.bible-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.bible-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bible-results,
+.bible-chapter {
+  padding: 18px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bible-results__count {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.bible-results__count span {
+  color: var(--text-soft);
+  font-weight: 400;
+}
+
+.bible-hits {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bible-hits li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.bible-hits li:first-child {
+  border-top: 0;
+}
+
+.bible-hits__ref {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.bible-hits p {
+  margin: 6px 0 0;
+  font-size: 1.1rem;
+  line-height: 2;
+}
+
+.bible-page mark {
+  padding: 0 2px;
+  color: inherit;
+  background: #fbe9a6;
+  border-radius: 3px;
+}
+
+.bible-chapter h2 {
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+}
+
+.bible-text p {
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 1.2rem;
+  line-height: 2.1;
+  border-radius: var(--radius-sm);
+  scroll-margin-top: 90px;
+}
+
+.bible-text sup {
+  margin-inline-end: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.bible-text p.is-target {
+  background: #fff3c4;
+}
+
+.bible-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.bible-empty,
+.bible-source {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.bible-source {
+  font-size: 0.78rem;
+}
+
+/* Appointments */
+
+.coptic-tag--baptism,
+.coptic-tag--appointment {
+  color: #0f5a7a;
+  background: #e3f3fa;
+}
+
+.coptic-tag--visit {
+  color: #2f6b2a;
+  background: #e9f5e6;
+}
+
+.coptic-dot--appointment {
+  background: #1f8ab8;
+}
+
+.coptic-cell__appointment {
+  margin: 0;
+  padding: 2px 5px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: #0f5a7a;
+  background: #e3f3fa;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.appointments__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.appointments__head h2 {
+  margin: 0;
+}
+
+.appointments__head p {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.appointments__form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.appointments__notes {
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.appointments__remove {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 720px) {
+  .coptic-cell__appointment {
+    display: none;
+  }
+}
+
+/* On the dashboard the card sits in a plain block, so it brings its own gap. */
+.dashboard-page > .coptic-today {
+  margin-bottom: 26px;
+}

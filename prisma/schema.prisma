@@ -15,9 +15,9 @@ datasource db {
 /// hold memberships in several tenants, and permissions come from those
 /// memberships rather than from a column on the account.
 model User {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
   /// Per-user interface language, stored per user and never globally.
   ///
@@ -27,8 +27,8 @@ model User {
   /// the only thing that reads this column, and it treats any value it does not
   /// recognise as Arabic, so a stale or hand-edited row degrades to the primary
   /// language rather than to a broken screen.
-  locale       String   @default("ar")
-  isActive     Boolean  @default(true)
+  locale       String    @default("ar")
+  isActive     Boolean   @default(true)
   /// Collected at registration; null for accounts that predate the field.
   birthDate    DateTime? @db.Date
   /// Honorific chosen at registration: FR or HEGUMEN. Null for older accounts.
@@ -43,8 +43,8 @@ model User {
   /// The last time step accepted, so a code cannot be used twice.
   totpLastStep  Int?
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   recoveryCodes  RecoveryCode[]
   sessions       Session[]
@@ -77,13 +77,14 @@ model Tenant {
   updatedAt   DateTime  @updatedAt
   suspendedAt DateTime?
 
-  memberships TenantMembership[]
-  settings    TenantSettings?
-  members     Member[]
-  records     ConfessionRecord[]
-  auditLogs   AuditLog[]
-  invites     InviteCode[]
-  blockedDays BlockedDay[]
+  memberships  TenantMembership[]
+  settings     TenantSettings?
+  members      Member[]
+  records      ConfessionRecord[]
+  auditLogs    AuditLog[]
+  invites      InviteCode[]
+  blockedDays  BlockedDay[]
+  appointments Appointment[]
 }
 
 /// The authorization join. Role lives here, never on User, so that adding a
@@ -193,6 +194,24 @@ model BlockedDay {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, date])
+}
+
+/// A baptism, a home visit or another appointment in the priest's diary. `date`
+/// is a calendar day (`YYYY-MM-DD`) in the tenant's timezone; `time` is an
+/// optional `HH:MM`.
+model Appointment {
+  id        String   @id @default(cuid())
+  tenantId  String
+  kind      String
+  date      String
+  time      String?
+  name      String
+  notes     String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, date])
 }
 
 model ConfessionRecord {

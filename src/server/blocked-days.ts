@@ -71,3 +71,18 @@ export async function removeBlockedDay(context: TenantContext, id: string): Prom
     if (removed.count === 0) throw new DomainError("BLOCKED_DAY_NOT_FOUND");
   });
 }
+
+/** Blocked days from `from` to `to`, both included, for the calendar page. */
+export async function listBlockedDaysBetween(
+  tenantId: string,
+  from: string,
+  to: string,
+): Promise<BlockedDayView[]> {
+  return withTenant(tenantId, (db) =>
+    db.blockedDay.findMany({
+      where: { tenantId, date: { gte: from, lte: to } },
+      orderBy: { date: "asc" },
+      select: { id: true, date: true, reason: true },
+    }),
+  );
+}

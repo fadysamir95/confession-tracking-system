@@ -238,3 +238,21 @@ export function ImportIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+export function BookIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
+      <path d="M4 5.5v16M12 7v6M9.5 9.5h5" />
+    </IconBase>
+  );
+}
+
+export function CrossIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M12 3v18M6 9h12" />
+      <rect x="4" y="3" width="16" height="18" rx="3" />
+    </IconBase>
+  );
+}

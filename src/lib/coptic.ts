@@ -171,3 +171,15 @@ export function copticOccasions(iso: string): CopticOccasion[] {
 
   return found;
 }
+
+/**
+ * Wednesdays and Fridays are fast days all year, except the fifty days from
+ * Easter to Pentecost, when the Church does not fast.
+ */
+export function isWeeklyFast(iso: string): boolean {
+  const [year, month, day] = iso.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  if (weekday !== 3 && weekday !== 5) return false;
+  const sinceEaster = toRataDie(iso) - toRataDie(copticEaster(year));
+  return sinceEaster < 0 || sinceEaster > 49;
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, ChartIcon } from "@/components/ui/icons";
+import { BookIcon, CalendarIcon, ChartIcon, CrossIcon } from "@/components/ui/icons";
 import { SettingsIcon } from "@/components/ui/settings-icons";
 import type { Dictionary } from "@/lib/dictionaries/en";
 
@@ -19,6 +19,8 @@ import type { Dictionary } from "@/lib/dictionaries/en";
 const LINKS = [
   { href: "/", labelKey: "dashboard", Icon: CalendarIcon },
   { href: "/reports", labelKey: "reports", Icon: ChartIcon },
+  { href: "/coptic", labelKey: "coptic", Icon: CrossIcon },
+  { href: "/bible", labelKey: "bible", Icon: BookIcon },
   { href: "/settings", labelKey: "settings", Icon: SettingsIcon },
 ] as const;
 

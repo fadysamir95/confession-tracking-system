@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APPOINTMENT_KINDS } from "@/lib/appointments";
 import { EXTENSION_PRESETS, PRIEST_TITLES, TEMPLATE_PLACEHOLDERS } from "@/lib/constants";
 import { foldDigits } from "@/lib/text-fold";
 import { isValidIsoDate, isValidTimeZone } from "@/lib/dates";
@@ -312,3 +313,20 @@ export const blockedDaysSchema = z.object({
 });
 
 export const removeBlockedDaySchema = z.object({ id: z.string().cuid() });
+
+/** One appointment of the diary: a baptism, a home visit or something else. */
+export const appointmentSchema = z.object({
+  kind: z.enum(APPOINTMENT_KINDS),
+  date: isoDay,
+  time: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().regex(/^([01]d|2[0-3]):[0-5]d$/, codeMessage("invalidInput")).optional(),
+  ),
+  name: z.string().trim().min(1, codeMessage("nameRequired")).max(120),
+  notes: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().max(300).optional(),
+  ),
+});
+
+export const removeAppointmentSchema = z.object({ id: z.string().cuid() });

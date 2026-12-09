@@ -1,5 +1,6 @@
 import { CheckIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { CopticToday } from "@/components/dashboard/coptic-today";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { DashboardShortcuts } from "@/components/dashboard/dashboard-shortcuts";
 import { FollowUpSection } from "@/components/dashboard/follow-up-section";
@@ -11,6 +12,7 @@ import { formatDate } from "@/lib/dates";
 import { parseMemberFilter } from "@/lib/member-filters";
 import { fill } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
+import { requireTenantContext } from "@/server/auth";
 import { getDashboardData } from "@/server/queries";
 
 interface DashboardPageProps {
@@ -29,7 +31,8 @@ export async function generateMetadata() {
  * down the screen.
  */
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const [data, params, locale, dict] = await Promise.all([
+  const [context, data, params, locale, dict] = await Promise.all([
+    requireTenantContext(),
     getDashboardData(),
     searchParams,
     getRequestLocale(),
@@ -49,6 +52,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <DashboardFeedback>
         <div className="content-container dashboard-page">
           <DashboardShortcuts />
+
+          <CopticToday tenantId={context.tenant.id} today={data.today} locale={locale} dict={dict} />
 
           <PageHeader
             eyebrow={dict.dashboard.eyebrow}

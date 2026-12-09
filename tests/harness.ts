@@ -134,6 +134,7 @@ export async function resetDatabase(prisma: PrismaClient): Promise<void> {
       await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
       // Children first, because the composite foreign keys are enforced.
       await tx.blockedDay.deleteMany();
+      await tx.appointment.deleteMany();
       await tx.auditLog.deleteMany();
       await tx.confessionRecord.deleteMany();
       await tx.member.deleteMany();
