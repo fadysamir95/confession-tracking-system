@@ -80,3 +80,12 @@ describeText("typed references", () => {
     expect(parseReference("يوحنا 99")).toBeNull();
   });
 });
+
+describeText("warming up", () => {
+  it("builds the search copy ahead of time without changing what a search finds", async () => {
+    const { warmBible } = await import("@/server/bible");
+    const before = searchBible({ query: "هكذا أحب الله العالم", limit: 5 });
+    warmBible();
+    expect(searchBible({ query: "هكذا أحب الله العالم", limit: 5 })).toEqual(before);
+  });
+});

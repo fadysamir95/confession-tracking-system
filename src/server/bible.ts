@@ -28,9 +28,16 @@ interface StoredBook extends Omit<BibleBook, "chapterCount" | "order"> {
   chapters: Array<Array<[number, string, number?]>>;
 }
 
+interface BookEntry {
+  book: BibleBook;
+  chapters: StoredBook["chapters"];
+  /** The searchable copy, built the first time a search needs this book. */
+  plain: string[][] | null;
+}
+
 interface LoadedBible {
   books: BibleBook[];
-  byId: Map<string, { book: BibleBook; chapters: StoredBook["chapters"]; plain: string[][] }>;
+  byId: Map<string, BookEntry>;
 }
 
 let cache: LoadedBible | null = null;
@@ -44,8 +51,9 @@ export function isBibleAvailable(): boolean {
 
 /**
  * Reads the Bible once per server process. The file is large, so it is read from
- * disk rather than bundled, and the diacritic-free copy used for searching is
- * built here, with the same rule that is applied to a query.
+ * disk rather than bundled. Reading a chapter needs nothing more; the
+ * diacritic-free copy used for searching costs several times more than reading
+ * the file, so it is built later, book by book, by whichever search needs it.
  */
 function load(): LoadedBible {
   if (cache) return cache;
@@ -69,11 +77,27 @@ function load(): LoadedBible {
     byId.set(book.id, {
       book,
       chapters: stored.chapters,
-      plain: stored.chapters.map((chapter) => chapter.map((verse) => normalizeArabic(verse[1]))),
+      plain: null,
     });
   });
   cache = { books, byId };
   return cache;
+}
+
+/** The searchable copy of one book: the same folding that is applied to a query. */
+function plainOf(entry: BookEntry): string[][] {
+  entry.plain ??= entry.chapters.map((chapter) => chapter.map((verse) => normalizeArabic(verse[1])));
+  return entry.plain;
+}
+
+/**
+ * Reads the file and builds every book's searchable copy now, so the first person
+ * to read or search does not wait for it. Called once, after the server starts.
+ */
+export function warmBible(): void {
+  if (!isBibleAvailable()) return;
+  const { byId } = load();
+  for (const entry of byId.values()) plainOf(entry);
 }
 
 export function listBooks(testament?: Testament): BibleBook[] {
@@ -133,7 +157,7 @@ export function searchBible(options: SearchOptions): { total: number; hits: Sear
     if (options.testament && book.testament !== options.testament) continue;
     if (options.bookId && book.id !== options.bookId) continue;
     const entry = byId.get(book.id)!;
-    entry.plain.forEach((chapterPlain, chapterIndex) => {
+    plainOf(entry).forEach((chapterPlain, chapterIndex) => {
       if (options.chapter && chapterIndex + 1 !== options.chapter) return;
       chapterPlain.forEach((plain, verseIndex) => {
         if (!words.every((word) => plain.includes(word))) return;
