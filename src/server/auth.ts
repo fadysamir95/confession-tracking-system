@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { can, isUserRole, type Capability, type UserRole } from "@/lib/constants";
 import { prisma, withTenant } from "@/server/db";
@@ -329,8 +330,12 @@ export async function getCurrentSession() {
  * V1 provisions one tenant per priest, so this is a deliberate placeholder for
  * the tenant switcher that multi-membership will eventually need, and it fails
  * closed in the sense that it never widens access.
+ *
+ * The result is shared inside one request (React's per-request cache), so the layout,
+ * the page and the components under it ask the database once between them. Nothing
+ * outlives the request, so one person's context can never be handed to another.
  */
-export async function getTenantContext(): Promise<TenantContext | null> {
+export const getTenantContext = cache(async (): Promise<TenantContext | null> => {
   const session = await getCurrentSession();
   if (!session) return null;
 
@@ -353,7 +358,7 @@ export async function getTenantContext(): Promise<TenantContext | null> {
     },
     sessionId: session.id,
   };
-}
+});
 
 export async function requireTenantContext(): Promise<TenantContext> {
   const context = await getTenantContext();

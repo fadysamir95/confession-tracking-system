@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { DEFAULT_SETTINGS, defaultSettings } from "@/lib/constants";
 import type { SupportedDateFormat } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n";
@@ -29,8 +30,12 @@ export interface AppSettings {
  * a row belonging to somebody else is indistinguishable from a row that does
  * not exist, so this fallback can only ever produce a fresh set of defaults.
  * It can never fall back to another tenant's configuration.
+ *
+ * Shared inside one request, keyed on the tenant and the language, so a page and the
+ * components under it read the row once. Settings are written only by their own
+ * action, which does not read them first, so a request never sees a stale copy.
  */
-export async function getSettings(tenantId: string, locale: Locale): Promise<AppSettings> {
+export const getSettings = cache(async (tenantId: string, locale: Locale): Promise<AppSettings> => {
   return withTenant(tenantId, async (db) => {
     const settings = await db.tenantSettings.findUnique({ where: { tenantId } });
     if (!settings) {
@@ -51,7 +56,7 @@ export async function getSettings(tenantId: string, locale: Locale): Promise<App
       dateFormat: settings.dateFormat as SupportedDateFormat,
     };
   });
-}
+});
 
 export interface SettingsUpdate {
   defaultIntervalDays: number;
