@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeArabic, splitByMatches } from "@/lib/arabic-search";
 import { getBook, getChapter, listBooks, parseReference, searchBible } from "@/server/bible";
@@ -15,7 +17,11 @@ describe("Arabic search folding", () => {
   });
 });
 
-describe("the Bible text", () => {
+// The text file is not in the repository, so these run only where it has been put.
+const hasText = existsSync(join(process.cwd(), "data", "bible.json"));
+const describeText = hasText ? describe : describe.skip;
+
+describeText("the Bible text", () => {
   it("has the 73 books of the Coptic canon, 46 in the Old Testament", () => {
     expect(listBooks()).toHaveLength(73);
     expect(listBooks("OT")).toHaveLength(46);
@@ -32,7 +38,7 @@ describe("the Bible text", () => {
   });
 });
 
-describe("searching", () => {
+describeText("searching", () => {
   it("finds a verse by words, however they are written", () => {
     const { total, hits } = searchBible({ query: "هكذا أحب الله العالم" });
     expect(total).toBeGreaterThanOrEqual(1);
@@ -61,7 +67,7 @@ describe("searching", () => {
   });
 });
 
-describe("typed references", () => {
+describeText("typed references", () => {
   it("reads book, chapter and verse", () => {
     expect(parseReference("يوحنا 3:16")).toEqual({ bookId: "JHN", chapter: 3, verse: 16 });
     expect(parseReference("إنجيل يوحنا 3 16")).toEqual({ bookId: "JHN", chapter: 3, verse: 16 });

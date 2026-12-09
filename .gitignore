@@ -34,3 +34,6 @@ Thumbs.db
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# The Bible text is not tracked: its source has no license. See scripts/build-bible-data.mjs.
+/data/
