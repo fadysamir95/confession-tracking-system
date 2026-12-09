@@ -704,3 +704,32 @@
     border-inline-start: 0;
   }
 }
+
+.appointments__who {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+a.appointments__who:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.appointments__remind {
+  padding: 4px 12px;
+  font-size: 0.75rem;
+}
+
+.coptic-today__who {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.appointments__remind {
+  margin-inline-start: auto;
+}
+
+.appointments__remind + .appointments__remove {
+  margin-inline-start: 0;
+}

@@ -14,8 +14,8 @@ import { fill, formatNumber, intlLocale } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { requireTenantContext } from "@/server/auth";
 import { blocksDay, daysWithin } from "@/lib/appointments";
-import { appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
-import { listAppointmentsBetween } from "@/server/appointments";
+import { appointmentLabel, appointmentTime } from "@/lib/appointment-labels";
+import { listAppointmentsBetween, listMemberOptions } from "@/server/appointments";
 import { getSettings } from "@/server/settings";
 
 export async function generateMetadata() {
@@ -190,7 +190,7 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
               ...day.occasions.map(occasionName),
               ...(day.weeklyFast ? [t.weeklyFast] : []),
               ...(day.blocked ? [t.legendBlocked] : []),
-              ...day.appointments.map((item) => appointmentSummary(item, dict)),
+              ...day.appointments.map((item) => appointmentLabel(item, dict)),
             ];
             const classes = [
               "coptic-cell",
@@ -222,7 +222,7 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
                 {day.appointments.map((item) => (
                   <p key={item.id} className="coptic-cell__appointment">
                     {item.time ? `${appointmentTime(item.time, dict)} ` : ""}
-                    {appointmentSummary(item, dict)}
+                    {appointmentLabel(item, dict)}
                   </p>
                 ))}
               </div>
@@ -233,6 +233,8 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
 
       <AppointmentsPanel
         appointments={appointments}
+        members={await listMemberOptions(context.tenant.id)}
+        countryCode={settings.whatsappCountryCode}
         defaultDate={today >= firstIso && today <= lastIso ? today : firstIso}
         dateFormat={settings.dateFormat as SupportedDateFormat}
         locale={locale}

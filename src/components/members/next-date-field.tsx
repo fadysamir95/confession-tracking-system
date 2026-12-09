@@ -14,7 +14,7 @@ import { fill, intlLocale, type Locale } from "@/lib/i18n";
 import { copticOccasions, toCopticDate } from "@/lib/coptic";
 import { CalendarIcon } from "@/components/ui/icons";
 import { useAppointments, useClosedWeekdays } from "@/components/members/appointments-context";
-import { appointmentSummary } from "@/lib/appointment-labels";
+import { appointmentLabel } from "@/lib/appointment-labels";
 import { nextOpenDay } from "@/lib/open-days";
 
 /** The longest wait that can be given as a number of days. */
@@ -58,7 +58,7 @@ export function NextDateField({
   const dayAppointments = value ? (appointments[value] ?? []) : [];
   const blocksDay = dayAppointments.some((item) => item.blocksConfessions);
   const dayWhat = dayAppointments
-    .map((item) => appointmentSummary(item, dict))
+    .map((item) => appointmentLabel(item, dict))
     .join("، ");
   // When the day is closed, the nearest one that is open, offered as one press.
   const suggestion =

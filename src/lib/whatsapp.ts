@@ -181,3 +181,32 @@ export function shouldOfferReminder(
 export function shouldOfferContact(whatsappUrl: string | null): boolean {
   return whatsappUrl !== null;
 }
+
+/**
+ * WhatsApp to the person an appointment of the diary is for (a baptism, a visit),
+ * with the kind, the day and the time if there is one. Null when there is no phone.
+ */
+export function buildWhatsAppDiaryUrl(
+  member: { name: string; phone: string | null },
+  item: { kind: string; date: string; time: string | null },
+  options: {
+    countryCode: string;
+    dateFormat: SupportedDateFormat;
+    locale: Locale;
+    dict: Dictionary;
+    kindLabel: string;
+    timeLabel: string | null;
+  },
+): string | null {
+  const phone = whatsappPhone(member, options.countryCode);
+  if (!phone) return null;
+
+  const message = fill(options.dict.whatsapp.diary, {
+    name: member.name,
+    kind: options.kindLabel,
+    weekday: formatWeekday(item.date, options.locale),
+    date: formatDate(item.date, options.dateFormat, options.locale),
+    at: options.timeLabel ? fill(options.dict.whatsapp.diaryAt, { time: options.timeLabel }) : "",
+  });
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}

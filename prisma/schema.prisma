@@ -163,8 +163,9 @@ model Member {
   /// Cleared whenever a new attendance is recorded or the latest one is taken back.
   nextConfessionDate String?
 
-  tenant  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  records ConfessionRecord[]
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  records      ConfessionRecord[]
+  appointments Appointment[]
 
   // Enables the composite foreign key below. A ConfessionRecord must reference
   // (tenantId, id) together, so a bug cannot attach tenant A's record to
@@ -200,6 +201,9 @@ model Appointment {
   blockTo           String?
   name              String
   notes             String?
+  /// The person the appointment is for, when it is for someone in the list.
+  memberId          String?
+  member            Member?  @relation(fields: [memberId], references: [id], onDelete: SetNull)
   /// The priest takes no confessions on this day because of this appointment.
   blocksConfessions Boolean  @default(false)
   createdAt         DateTime @default(now())

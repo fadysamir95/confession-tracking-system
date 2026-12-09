@@ -25,6 +25,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       (byDay[day] ??= []).push({
         kind: item.kind,
         name: item.name,
+        memberName: item.memberName,
+        notes: item.notes,
         blocksConfessions: blocksDay(item, day),
       });
     }

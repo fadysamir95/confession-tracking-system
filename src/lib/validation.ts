@@ -318,6 +318,9 @@ const appointmentFields = z.object({
   ),
   // Only the kind "other" has a name of its own: what kind of appointment it is.
   name: z.preprocess((value) => (typeof value === "string" ? value : ""), z.string().trim().max(120)),
+  // Who it is for: a person from the list, or a few words when they are not in it.
+  memberId: z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), z.string().cuid().optional()),
+  notes: z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), z.string().trim().max(120).optional()),
   blocksConfessions: z.preprocess(
     (value) => value === "on" || value === "true" || value === true,
     z.boolean(),
@@ -359,6 +362,8 @@ function tidyAppointment<T extends AppointmentFields>(value: T) {
     endDate: value.endDate && value.endDate !== value.date ? value.endDate : undefined,
     time: value.time,
     name: value.kind === "OTHER" ? value.name : "",
+    memberId: value.memberId,
+    notes: value.memberId ? undefined : value.notes,
     blocksConfessions: value.blocksConfessions,
     blockFrom: part ? value.blockFrom : undefined,
     blockTo: part ? value.blockTo : undefined,

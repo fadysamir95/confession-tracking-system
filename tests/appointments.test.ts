@@ -9,6 +9,7 @@ import {
 } from "@/server/appointments";
 import { appointmentSchema } from "@/lib/validation";
 import { blocksDay, daysWithin } from "@/lib/appointments";
+import { createMember } from "@/server/member-service";
 import { resetDatabase, seedTenant } from "./harness";
 
 let parish: TenantContext;
@@ -109,6 +110,58 @@ describe("the priest's diary", () => {
     expect(appointmentSchema.safeParse({ kind: "MEETING", date: "2026-12-12", time: "10:30" }).success).toBe(true);
     expect(appointmentSchema.safeParse({ kind: "BIRTHDAY", date: "2026-12-12", name: "A" }).success).toBe(false);
     expect(appointmentSchema.safeParse({ kind: "SPECIAL", date: "2026-12-12", time: "25:00", name: "A" }).success).toBe(false);
+  });
+});
+
+describe("who an appointment is for", () => {
+  it("links a person from the list and reads their name and phone back", async () => {
+    const person = await createMember(parish, { name: "Mina Samir", phone: "01001234567" }, "2026-09-01");
+    await addAppointment(parish, {
+      kind: "BAPTISM",
+      date: "2026-12-12",
+      name: "",
+      memberId: person,
+      notes: "dropped when a person is linked",
+    });
+    const [item] = await listAppointmentsBetween(parish.tenant.id, "2026-12-01", "2026-12-31");
+    expect(item).toMatchObject({ memberId: person, memberName: "Mina Samir", memberPhone: "01001234567", notes: null });
+  });
+
+  it("keeps a note when the person is not in the list", async () => {
+    await addAppointment(parish, { kind: "VISIT", date: "2026-12-12", name: "", notes: "The Abu George family" });
+    const [item] = await listAppointmentsBetween(parish.tenant.id, "2026-12-01", "2026-12-31");
+    expect(item).toMatchObject({ memberId: null, memberName: null, notes: "The Abu George family" });
+  });
+
+  it("refuses a person who belongs to another account", async () => {
+    const stranger = await createMember(otherParish, { name: "Not Ours", phone: "01009876543" }, "2026-09-01");
+    await expect(
+      addAppointment(parish, { kind: "VISIT", date: "2026-12-12", name: "", memberId: stranger }),
+    ).rejects.toThrow();
+    expect(await listAppointmentsBetween(parish.tenant.id, "2026-12-01", "2026-12-31")).toEqual([]);
+  });
+
+  it("keeps the appointment when the person is removed for good", async () => {
+    const person = await createMember(parish, { name: "To Remove", phone: "01005550000" }, "2026-09-01");
+    await addAppointment(parish, { kind: "VISIT", date: "2026-12-12", name: "", memberId: person });
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${parish.tenant.id}, true)`;
+      await tx.member.delete({ where: { id: person } });
+    });
+    const [item] = await listAppointmentsBetween(parish.tenant.id, "2026-12-01", "2026-12-31");
+    expect(item).toMatchObject({ memberId: null, memberName: null });
+  });
+
+  it("reads the form: a linked person wins over the note", () => {
+    const parsed = appointmentSchema.parse({
+      kind: "VISIT",
+      date: "2026-12-12",
+      memberId: "cabcdefghijklmnopqrstuvwx",
+      notes: "ignored",
+    });
+    expect(parsed).toMatchObject({ memberId: "cabcdefghijklmnopqrstuvwx", notes: undefined });
+    expect(appointmentSchema.parse({ kind: "VISIT", date: "2026-12-12", notes: "A family" }).notes).toBe("A family");
+    expect(appointmentSchema.safeParse({ kind: "VISIT", date: "2026-12-12", memberId: "not-an-id" }).success).toBe(false);
   });
 });
 

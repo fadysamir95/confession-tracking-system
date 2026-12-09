@@ -14,7 +14,11 @@ export interface AppointmentView {
   blockFrom: string | null;
   blockTo: string | null;
   name: string;
+  /** Free text about who it is for, when it is not for someone in the list. */
   notes: string | null;
+  memberId: string | null;
+  memberName: string | null;
+  memberPhone: string | null;
   blocksConfessions: boolean;
 }
 
@@ -33,6 +37,8 @@ const SELECT = {
   blocksConfessions: true,
   blockFrom: true,
   blockTo: true,
+  memberId: true,
+  member: { select: { name: true, phone: true } },
 } as const;
 
 interface AppointmentInput {
@@ -41,6 +47,8 @@ interface AppointmentInput {
   endDate?: string;
   time?: string;
   name: string;
+  memberId?: string;
+  notes?: string;
   blocksConfessions?: boolean;
   blockFrom?: string;
   blockTo?: string;
@@ -53,6 +61,9 @@ function toData(input: AppointmentInput) {
     endDate: input.endDate || null,
     time: input.time || null,
     name: input.name,
+    memberId: input.memberId || null,
+    // The note only stands in for a person who is not in the list.
+    notes: input.memberId ? null : input.notes || null,
     blocksConfessions: input.blocksConfessions ?? false,
     blockFrom: input.blockFrom || null,
     blockTo: input.blockTo || null,
@@ -78,7 +89,26 @@ export async function listAppointmentsBetween(
       select: SELECT,
     }),
   );
-  return rows as AppointmentView[];
+  return rows.map(({ member, ...row }) => ({
+    ...row,
+    kind: row.kind as AppointmentKind,
+    memberName: member?.name ?? null,
+    memberPhone: member?.phone ?? null,
+  }));
+}
+
+/** A linked person has to be an active one of this account's own list. */
+async function assertMemberIsOurs(
+  db: Parameters<Parameters<typeof withTenant>[1]>[0],
+  tenantId: string,
+  memberId: string | undefined,
+): Promise<void> {
+  if (!memberId) return;
+  const found = await db.member.findFirst({
+    where: { id: memberId, tenantId, archivedAt: null },
+    select: { id: true },
+  });
+  if (!found) throw new DomainError("MEMBER_NOT_FOUND");
 }
 
 export async function addAppointment(
@@ -87,7 +117,10 @@ export async function addAppointment(
 ): Promise<void> {
   assertCanManage(context);
   const tenantId = context.tenant.id;
-  await withTenant(tenantId, (db) => db.appointment.create({ data: { tenantId, ...toData(input) } }));
+  await withTenant(tenantId, async (db) => {
+    await assertMemberIsOurs(db, tenantId, input.memberId);
+    await db.appointment.create({ data: { tenantId, ...toData(input) } });
+  });
 }
 
 export async function removeAppointment(context: TenantContext, id: string): Promise<void> {
@@ -107,7 +140,24 @@ export async function updateAppointment(
   assertCanManage(context);
   const tenantId = context.tenant.id;
   await withTenant(tenantId, async (db) => {
+    await assertMemberIsOurs(db, tenantId, input.memberId);
     const updated = await db.appointment.updateMany({ where: { id, tenantId }, data: toData(input) });
     if (updated.count === 0) throw new DomainError("APPOINTMENT_NOT_FOUND");
   });
+}
+
+export interface MemberOption {
+  id: string;
+  name: string;
+}
+
+/** The active people of this account, by name, for choosing who an appointment is for. */
+export async function listMemberOptions(tenantId: string): Promise<MemberOption[]> {
+  return withTenant(tenantId, (db) =>
+    db.member.findMany({
+      where: { tenantId, archivedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  );
 }

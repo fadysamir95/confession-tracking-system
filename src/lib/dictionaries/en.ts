@@ -445,6 +445,8 @@ const en = {
   },
 
   whatsapp: {
+    diary: "Hello {name}, a reminder of your {kind} on {weekday}, {date}{at}. God bless you.",
+    diaryAt: " at {time}",
     notRecorded: "not recorded",
     notAvailable: "not available",
     appointment:
@@ -810,6 +812,9 @@ const en = {
     rangeTo: "to {date}",
     time: "Time (optional)",
     today: "Today's appointments",
+    who: "With whom (optional)",
+    whoPlaceholder: "A name from the list, or write a note",
+    sendReminder: "Send a reminder on WhatsApp",
     am: "AM",
     pm: "PM",
     otherType: "Kind of appointment",

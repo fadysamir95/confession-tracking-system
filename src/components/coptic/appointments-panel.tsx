@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   addAppointmentAction,
@@ -9,11 +10,17 @@ import {
 } from "@/app/actions/appointment-actions";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/action-state";
 import { APPOINTMENT_KINDS, type AppointmentKind } from "@/lib/appointments";
-import { appointmentKindLabel, appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
+import {
+  appointmentKindLabel,
+  appointmentSummary,
+  appointmentTime,
+  appointmentWho,
+} from "@/lib/appointment-labels";
 import { toCopticDate } from "@/lib/coptic";
 import { formatDate, formatWeekday, type SupportedDateFormat } from "@/lib/dates";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { fill, type Locale } from "@/lib/i18n";
+import { buildWhatsAppDiaryUrl } from "@/lib/whatsapp";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { EditIcon, TrashIcon } from "@/components/ui/icons";
 
@@ -27,6 +34,10 @@ export interface AppointmentRow {
   blocksConfessions: boolean;
   blockFrom: string | null;
   blockTo: string | null;
+  notes: string | null;
+  memberId: string | null;
+  memberName: string | null;
+  memberPhone: string | null;
 }
 
 type Scope = "all" | "part";
@@ -37,17 +48,22 @@ interface Choice {
   kind: AppointmentKind;
   blocks: boolean;
   scope: Scope;
+  who: string;
 }
 
 /** The priest's diary for the month on show: a short form to add to it, and the list. */
 export function AppointmentsPanel({
   appointments,
+  members,
+  countryCode,
   defaultDate,
   dateFormat,
   locale,
   dict,
 }: {
   appointments: AppointmentRow[];
+  members: Array<{ id: string; name: string }>;
+  countryCode: string;
   defaultDate: string;
   dateFormat: SupportedDateFormat;
   locale: Locale;
@@ -77,8 +93,11 @@ export function AppointmentsPanel({
   const kind: AppointmentKind = shown?.kind ?? editing?.kind ?? "MEETING";
   const blocks = shown?.blocks ?? editing?.blocksConfessions ?? false;
   const scope: Scope = shown?.scope ?? (editing?.blockFrom ? "part" : "all");
+  const who = shown?.who ?? (editing ? appointmentWho(editing) : "");
+  // A name that is exactly one from the list links the person; anything else is a note.
+  const linked = members.find((member) => member.name === who.trim());
   const choose = (patch: Partial<Omit<Choice, "formKey">>) =>
-    setChoice({ formKey, kind, blocks, scope, ...patch });
+    setChoice({ formKey, kind, blocks, scope, who, ...patch });
 
   useEffect(() => {
     if (state.ok) {
@@ -102,6 +121,21 @@ export function AppointmentsPanel({
   }
 
   const shownDate = (value: string) => formatDate(value, dateFormat, locale);
+  const reminderUrl = (item: AppointmentRow) =>
+    item.memberId && item.memberName
+      ? buildWhatsAppDiaryUrl(
+          { name: item.memberName, phone: item.memberPhone },
+          item,
+          {
+            countryCode,
+            dateFormat,
+            locale,
+            dict,
+            kindLabel: appointmentSummary(item, dict),
+            timeLabel: item.time ? appointmentTime(item.time, dict) : null,
+          },
+        )
+      : null;
 
   return (
     <section className="coptic-list appointments">
@@ -195,6 +229,26 @@ export function AppointmentsPanel({
             <div className="field-group">
               <label htmlFor="appointment-time">{t.time}</label>
               <input id="appointment-time" name="time" type="time" defaultValue={editing?.time ?? ""} />
+            </div>
+            <div className="field-group field-group--full">
+              <label htmlFor="appointment-who">{t.who}</label>
+              <input
+                id="appointment-who"
+                name="notes"
+                type="text"
+                list="appointment-who-list"
+                maxLength={120}
+                autoComplete="off"
+                value={who}
+                placeholder={t.whoPlaceholder}
+                onChange={(event) => choose({ who: event.target.value })}
+              />
+              <datalist id="appointment-who-list">
+                {members.map((member) => (
+                  <option key={member.id} value={member.name} />
+                ))}
+              </datalist>
+              <input type="hidden" name="memberId" value={linked?.id ?? ""} />
             </div>
             <div className="field-group field-group--full">
               <label className="checkbox-row" htmlFor="appointment-blocks">
@@ -291,6 +345,13 @@ export function AppointmentsPanel({
                   <span className={`coptic-tag coptic-tag--${item.kind === "BAPTISM" ? "baptism" : "visit"}`}>
                     {appointmentSummary(item, dict)}
                   </span>
+                  {item.memberId && item.memberName ? (
+                    <Link className="appointments__who" href={`/members/${item.memberId}/edit`}>
+                      {item.memberName}
+                    </Link>
+                  ) : appointmentWho(item) ? (
+                    <strong className="appointments__who">{appointmentWho(item)}</strong>
+                  ) : null}
                   {item.blocksConfessions ? (
                     <span className="coptic-tag coptic-tag--blocked">
                       {item.blockFrom && item.blockTo
@@ -302,6 +363,16 @@ export function AppointmentsPanel({
                     </span>
                   ) : null}
                 </span>
+                {reminderUrl(item) ? (
+                  <a
+                    className="button button--secondary appointments__remind"
+                    href={reminderUrl(item)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t.sendReminder}
+                  </a>
+                ) : null}
                 <button
                   type="button"
                   className="icon-button appointments__remove"

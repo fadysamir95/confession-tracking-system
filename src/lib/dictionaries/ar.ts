@@ -473,6 +473,9 @@ const ar: Dictionary = {
   whatsapp: {
     appointment:
       "سلام ونعمة يا {name}، موعد اعترافك القادم يوم {weekday} {date}. ربنا يباركك واشوفك بخير.",
+    diary:
+      "سلام ونعمة يا {name}، تذكير بموعد {kind} يوم {weekday} {date}{at}. ربنا يباركك.",
+    diaryAt: " الساعة {time}",
     notRecorded: "غير مسجَّل",
     notAvailable: "غير متاح",
   },
@@ -823,6 +826,9 @@ const ar: Dictionary = {
     rangeTo: "إلى {date}",
     time: "الوقت (اختياري)",
     today: "مواعيد اليوم",
+    who: "مع من (اختياري)",
+    whoPlaceholder: "اسم شخص من القائمة، أو اكتب ملاحظة",
+    sendReminder: "إرسال تذكير على واتساب",
     am: "ص",
     pm: "م",
     otherType: "نوع الموعد",

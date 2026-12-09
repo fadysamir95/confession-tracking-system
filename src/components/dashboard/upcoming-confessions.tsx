@@ -10,7 +10,7 @@ import type { DashboardMember } from "@/lib/member-view-types";
 import { useDashboardFeedback } from "@/components/dashboard/dashboard-feedback";
 import { MemberDrawer } from "@/components/members/member-drawer";
 import { RecordConfessionDialog, type RecordTarget } from "@/components/members/record-confession-dialog";
-import { appointmentSummary } from "@/lib/appointment-labels";
+import { appointmentLabel } from "@/lib/appointment-labels";
 import { useAppointments, useClosedWeekdays } from "@/components/members/appointments-context";
 import { useScrollToTopOnPage } from "@/components/ui/use-scroll-to-top-on-page";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, PageSizeSelect } from "@/components/ui/page-size-select";
@@ -220,7 +220,7 @@ export function UpcomingConfessions({
                         {dayItems.length || closedDay ? (
                           <span
                             className={`upcoming__conflict ${blocksDay ? "" : "upcoming__conflict--note"}`}
-                            title={dayItems.map((item) => appointmentSummary(item, dict)).join("، ")}
+                            title={dayItems.map((item) => appointmentLabel(item, dict)).join("، ")}
                           >
                             {t.conflict}
                           </span>

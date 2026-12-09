@@ -4,7 +4,7 @@ import { fill, formatNumber } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/dictionaries/en";
 import { blocksDay } from "@/lib/appointments";
-import { appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
+import { appointmentSummary, appointmentTime, appointmentWho } from "@/lib/appointment-labels";
 import { getSettings } from "@/server/settings";
 import { listAppointmentsBetween } from "@/server/appointments";
 
@@ -73,6 +73,7 @@ export async function CopticToday({
               return (
                 <li key={item.id} className={stops ? "is-blocked" : undefined}>
                   <strong>{appointmentSummary(item, dict)}</strong>
+                  {appointmentWho(item) ? <span className="coptic-today__who">{appointmentWho(item)}</span> : null}
                   {item.time ? <small>{appointmentTime(item.time, dict)}</small> : null}
                   {stops ? <span className="coptic-today__stop">{dict.appointments.blocks}</span> : null}
                 </li>

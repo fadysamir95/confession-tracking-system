@@ -6,6 +6,8 @@ import type { AppointmentKind } from "@/lib/appointments";
 export interface DayAppointment {
   kind: AppointmentKind;
   name: string;
+  memberName: string | null;
+  notes: string | null;
   blocksConfessions: boolean;
 }
 
