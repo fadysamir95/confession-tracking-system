@@ -56,16 +56,31 @@ export async function CopticToday({
             {t.legendBlocked}
           </li>
         ) : null}
-        {appointments.map((item) => (
-          <li key={item.id} className="coptic-tag coptic-tag--appointment">
-            {appointmentSummary(item, dict)}
-            {item.time ? ` · ${appointmentTime(item.time, dict)}` : ""}
-          </li>
-        ))}
-        {!occasions.length && !weeklyFast && !blocked && !appointments.length ? (
+        {!occasions.length && !weeklyFast && !blocked ? (
           <li className="coptic-today__none">{t.nothingToday}</li>
         ) : null}
       </ul>
+
+      {appointments.length ? (
+        <div className="coptic-today__appointments">
+          <h2>{dict.appointments.today}</h2>
+          <ul>
+            {appointments.map((item) => (
+              <li key={item.id}>
+                <span className="coptic-today__what">
+                  <span className="coptic-tag coptic-tag--appointment">{appointmentSummary(item, dict)}</span>
+                  {blocksDay(item, today) ? (
+                    <span className="coptic-tag coptic-tag--blocked">{dict.appointments.blocks}</span>
+                  ) : null}
+                </span>
+                {item.time ? (
+                  <small className="coptic-today__time">{appointmentTime(item.time, dict)}</small>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

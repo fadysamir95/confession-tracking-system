@@ -808,6 +808,7 @@ const en = {
     blocksRange: "No confessions from {from} to {to}",
     rangeTo: "to {date}",
     time: "Time (optional)",
+    today: "Today's appointments",
     am: "AM",
     pm: "PM",
     otherType: "Kind of appointment",

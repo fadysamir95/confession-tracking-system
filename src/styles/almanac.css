@@ -588,3 +588,48 @@
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
+
+/* Today's appointments: a block of their own inside the day card, all on one line. */
+.coptic-today__appointments {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 14px;
+  border-top: 1px solid #ecdca8;
+}
+
+.coptic-today__appointments h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.coptic-today__appointments ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coptic-today__appointments li {
+  display: inline-grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.coptic-today__what {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The time sits under the appointment, smaller; an appointment without one shows nothing. */
+.coptic-today__time {
+  padding-inline: 4px;
+  font-size: 0.7rem;
+  color: var(--text-soft);
+}

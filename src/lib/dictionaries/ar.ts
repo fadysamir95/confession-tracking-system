@@ -821,6 +821,7 @@ const ar: Dictionary = {
     blocksRange: "لا اعترافات من {from} إلى {to}",
     rangeTo: "إلى {date}",
     time: "الوقت (اختياري)",
+    today: "مواعيد اليوم",
     am: "ص",
     pm: "م",
     otherType: "نوع الموعد",
