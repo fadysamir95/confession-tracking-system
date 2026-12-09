@@ -56,6 +56,9 @@ export function AppointmentsPanel({
   appointments,
   members,
   countryCode,
+  panelId,
+  initialOpen = false,
+  initialEdit = null,
   defaultDate,
   dateFormat,
   locale,
@@ -64,6 +67,10 @@ export function AppointmentsPanel({
   appointments: AppointmentRow[];
   members: Array<{ id: string; name: string }>;
   countryCode: string;
+  panelId?: string;
+  /** Open with the form showing, and with this appointment in it when there is one. */
+  initialOpen?: boolean;
+  initialEdit?: AppointmentRow | null;
   defaultDate: string;
   dateFormat: SupportedDateFormat;
   locale: Locale;
@@ -72,7 +79,7 @@ export function AppointmentsPanel({
   const t = dict.appointments;
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [choice, setChoice] = useState<Choice | null>(null);
   // One form serves both: it carries the id of the appointment being edited, if any.
   const [state, formAction] = useActionState(
@@ -84,7 +91,9 @@ export function AppointmentsPanel({
   );
   // Editing ends when a save succeeds, which is told by the action state moving on
   // from the one it was started against; a failed save keeps the form open.
-  const [edit, setEdit] = useState<{ row: AppointmentRow; since: ActionState } | null>(null);
+  const [edit, setEdit] = useState<{ row: AppointmentRow; since: ActionState } | null>(
+    initialEdit ? { row: initialEdit, since: INITIAL_ACTION_STATE } : null,
+  );
   const editing = edit && !(state.ok && state !== edit.since) ? edit.row : null;
   const [removing, startRemoving] = useTransition();
 
@@ -138,7 +147,7 @@ export function AppointmentsPanel({
       : null;
 
   return (
-    <section className="coptic-list appointments">
+    <section className="coptic-list appointments" id={panelId}>
       <div className="appointments__head">
         <div>
           <h2>{t.title}</h2>

@@ -733,3 +733,72 @@ a.appointments__who:hover {
 .appointments__remind + .appointments__remove {
   margin-inline-start: 0;
 }
+
+/* A day of the grid is a button that opens the day's window. */
+button.coptic-cell {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+button.coptic-cell:hover,
+button.coptic-cell:focus-visible {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.day-dialog {
+  width: min(100% - 32px, 460px);
+}
+
+.day-dialog__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.day-dialog__title {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+
+.day-dialog__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-dialog__list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid #1f8ab8;
+  border-radius: var(--radius-sm);
+}
+
+.day-dialog__list li > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.day-dialog__list small,
+.day-dialog__empty {
+  color: var(--text-soft);
+}
+
+.day-dialog__empty {
+  margin: 0;
+}

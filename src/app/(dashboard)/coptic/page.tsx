@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { AppointmentsPanel } from "@/components/coptic/appointments-panel";
+import {
+  AppointmentsPanelHost,
+  CalendarWorkspace,
+  DayTrigger,
+  type DayInfo,
+} from "@/components/coptic/calendar-workspace";
 import { CopticToday } from "@/components/dashboard/coptic-today";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,7 +19,7 @@ import { fill, formatNumber, intlLocale } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import { requireTenantContext } from "@/server/auth";
 import { blocksDay, daysWithin } from "@/lib/appointments";
-import { appointmentLabel, appointmentTime } from "@/lib/appointment-labels";
+import { appointmentLabel, appointmentSummary, appointmentTime } from "@/lib/appointment-labels";
 import { listAppointmentsBetween, listMemberOptions } from "@/server/appointments";
 import { getSettings } from "@/server/settings";
 
@@ -103,6 +108,32 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
       appointments: appointmentsByDate.get(iso) ?? [],
     };
   });
+  // What the window of each day shows, in the reader's language.
+  const dayInfos: Record<string, DayInfo> = {};
+  for (const day of days) {
+    const tags: DayInfo["tags"] = day.occasions.map((occasion) => ({
+      label: occasionName(occasion),
+      tone: occasion.kind,
+    }));
+    if (day.weeklyFast) tags.push({ label: t.weeklyFast, tone: "fast" });
+    if (settings.noConfessionWeekdays.includes(weekdayIndex(day.iso))) {
+      tags.push({
+        label: fill(dict.appointments.closedWeekday, { weekday: formatWeekday(day.iso, locale) }),
+        tone: "blocked",
+      });
+    }
+    for (const item of day.appointments) {
+      if (item.stops) tags.push({ label: `${t.legendBlocked}: ${appointmentSummary(item, dict)}`, tone: "blocked" });
+    }
+    dayInfos[day.iso] = {
+      iso: day.iso,
+      heading: `${formatWeekday(day.iso, locale)} · ${formatDate(day.iso, settings.dateFormat as SupportedDateFormat, locale)}`,
+      coptic: fill(t.copticDay, { day: formatNumber(day.coptic.day, locale), month: copticMonth(day.coptic.month) }),
+      tags,
+      appointments: day.appointments,
+    };
+  }
+
   // Fasts are not listed here: only the feasts are occasions.
   const withOccasions = days.filter((day) => day.occasions.some((occasion) => occasion.kind === "feast"));
 
@@ -123,6 +154,8 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
       <PageHeader eyebrow={t.eyebrow} title={t.title} description={t.body} />
 
       <CopticToday tenantId={context.tenant.id} today={today} locale={locale} dict={dict} />
+
+      <CalendarWorkspace days={dayInfos} dict={dict}>
 
       <section className="coptic-calendar" aria-label={`${monthName(month)} ${year}`}>
         <div className="coptic-calendar__bar">
@@ -174,7 +207,7 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
           <li><i className="coptic-dot coptic-dot--appointment" />{dict.appointments.title}</li>
         </ul>
 
-        <div className="coptic-grid" role="grid">
+        <div className="coptic-grid">
           {t.weekdays.map((name) => (
             <div key={name} className="coptic-grid__head" role="columnheader">
               {name}
@@ -201,7 +234,7 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
               .filter(Boolean)
               .join(" ");
             return (
-              <div key={day.iso} className={classes} role="gridcell" title={names.join(" · ") || undefined}>
+              <DayTrigger key={day.iso} iso={day.iso} className={classes} title={names.join(" · ") || undefined}>
                 <div className="coptic-cell__top">
                   <strong>{formatNumber(day.day, locale)}</strong>
                   <span>
@@ -225,13 +258,13 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
                     {appointmentLabel(item, dict)}
                   </p>
                 ))}
-              </div>
+              </DayTrigger>
             );
           })}
         </div>
       </section>
 
-      <AppointmentsPanel
+      <AppointmentsPanelHost
         appointments={appointments}
         members={await listMemberOptions(context.tenant.id)}
         countryCode={settings.whatsappCountryCode}
@@ -240,6 +273,7 @@ export default async function CopticCalendarPage({ searchParams }: PageProps) {
         locale={locale}
         dict={dict}
       />
+      </CalendarWorkspace>
 
       <section className="coptic-list">
         <h2>{t.occasionsTitle}</h2>
