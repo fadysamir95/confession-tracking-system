@@ -855,6 +855,7 @@ const en = {
     protocanon: "Protocanonical books",
     openChapter: "Open chapter",
     chapterMissing: "That chapter does not exist.",
+    unavailable: "The Bible text has not been installed on this server yet.",
     startHint: "Pick a book to read, or type words to search.",
     source: "Vocalized Arabic text. Smith and Van Dyck for the sixty-six books.",
   },

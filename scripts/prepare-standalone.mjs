@@ -49,4 +49,12 @@ if (await exists(publicSource)) {
   await cp(publicSource, join(standaloneDir, "public"), { recursive: true });
 }
 
+// The Bible text is not in the repository (its source has no license), so it is carried
+// into the bundle only when it is present in the build folder.
+const dataSource = join(root, "data");
+if (await exists(dataSource)) {
+  await rm(join(standaloneDir, "data"), { recursive: true, force: true });
+  await cp(dataSource, join(standaloneDir, "data"), { recursive: true });
+}
+
 process.stdout.write("Standalone output prepared without dotenv files; static assets copied.\n");

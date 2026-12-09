@@ -1,5 +1,5 @@
 import "server-only";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizeArabic, searchWords } from "@/lib/arabic-search";
 
@@ -35,6 +35,13 @@ interface LoadedBible {
 
 let cache: LoadedBible | null = null;
 
+const BIBLE_FILE = () => join(process.cwd(), "data", "bible.json");
+
+/** False where the text file has not been put (it is not part of the repository). */
+export function isBibleAvailable(): boolean {
+  return cache !== null || existsSync(BIBLE_FILE());
+}
+
 /**
  * Reads the Bible once per server process. The file is large, so it is read from
  * disk rather than bundled, and the diacritic-free copy used for searching is
@@ -43,7 +50,7 @@ let cache: LoadedBible | null = null;
 function load(): LoadedBible {
   if (cache) return cache;
   const raw = JSON.parse(
-    readFileSync(join(process.cwd(), "data", "bible.json"), "utf8"),
+    readFileSync(BIBLE_FILE(), "utf8"),
   ) as { books: StoredBook[] };
 
   const books: BibleBook[] = [];

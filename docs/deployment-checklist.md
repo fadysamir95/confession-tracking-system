@@ -50,6 +50,7 @@ Keep these in the platform's secret store, not in a file inside the project.
 - [ ] `npm run build`, then `npm run start` (or `npm run start:standalone`). Pass secrets at runtime only.
 - [ ] Terminate HTTPS at a trusted reverse proxy and forward the original `Host` (or `X-Forwarded-Host`), otherwise forms fail with "Invalid Server Actions request".
 - [ ] Restrict network access to what is needed.
+- [ ] Bible: `data/bible.json` is not in git. Copy it to the server's project folder **before** `npm run build` (the build then carries it into the standalone bundle), or put it in `data/` next to the running app. Without it `/bible` shows a "not installed" notice and the rest of the app works. Open `/bible` and search a word to confirm.
 - [ ] Run `npm run smoke` against the public URL if possible.
 
 ## 6. Backups

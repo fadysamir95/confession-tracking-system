@@ -7,6 +7,7 @@ import { fill, formatNumber } from "@/lib/i18n";
 import { getRequestDictionary, getRequestLocale } from "@/lib/i18n-server";
 import {
   getBook,
+  isBibleAvailable,
   getChapter,
   listBooks,
   parseReference,
@@ -71,6 +72,15 @@ export default async function BiblePage({ searchParams }: PageProps) {
     getRequestDictionary(),
   ]);
   const t = dict.bible;
+
+  if (!isBibleAvailable()) {
+    return (
+      <div className="content-container bible-page">
+        <PageHeader eyebrow={t.eyebrow} title={t.title} description={t.body} />
+        <p className="bible-empty">{t.unavailable}</p>
+      </div>
+    );
+  }
 
   let testament = first(params.t) as Testament | "";
   if (testament !== "OT" && testament !== "NT") testament = "";

@@ -500,7 +500,8 @@ A step-by-step checklist is in
 3. Install dependencies and run `npm run db:deploy`.
 4. Run `npm run db:seed` once with a strong, unique password, or provision the
    first administrator through a controlled internal process.
-5. Build with `npm run build`. The build prepares a standalone bundle, removes
+5. If you want the Bible page, copy `data/bible.json` into the project folder first (it is
+   not in git; see the header of `scripts/build-bible-data.mjs`). Build with `npm run build`. The build prepares a standalone bundle, removes
    any copied `.env`, and copies static assets; supply secrets only at runtime.
    Run `npm run start` for the regular Next server or `npm run start:standalone`
    for the prepared bundle.
